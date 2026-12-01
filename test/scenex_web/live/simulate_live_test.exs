@@ -292,4 +292,132 @@ defmodule ScenexWeb.SimulateLiveTest do
     html = lv |> element(toggle_selector(element.id, gov.id, option.id)) |> render_click()
     assert html =~ "recommended"
   end
+
+  test "the board, index and endings sit in an always-visible panel", %{
+    conn: conn,
+    scenario: scenario
+  } do
+    {:ok, _} = Authoring.create_ending(scenario, %{key: "Any", title: %{"en" => "Any"}})
+    {:ok, lv, _html} = live(conn, ~p"/scenarios/#{scenario.id}/simulate")
+
+    assert has_element?(lv, "#board-panel #board")
+    assert has_element?(lv, "#board-panel #endings")
+    assert has_element?(lv, "#beats #beat-" <> first_beat_id(scenario))
+  end
+
+  test "the timeline shows each beat's progress", %{
+    conn: conn,
+    scenario: scenario,
+    timeline_element: timeline_element,
+    gov: gov,
+    option: option
+  } do
+    {:ok, lv, _html} = live(conn, ~p"/scenarios/#{scenario.id}/simulate")
+    row = "#beat-row-#{timeline_element.id}"
+
+    assert lv |> element(row) |> render() =~ "0/1"
+    lv |> element(toggle_selector(timeline_element.id, gov.id, option.id)) |> render_click()
+    assert lv |> element(row) |> render() =~ "1/1"
+    assert lv |> element(row) |> render() =~ "✓"
+  end
+
+  test "the last click's change shows on the board", %{
+    conn: conn,
+    scenario: scenario,
+    stability: stability,
+    timeline_element: timeline_element,
+    gov: gov,
+    option: option
+  } do
+    {:ok, lv, _html} = live(conn, ~p"/scenarios/#{scenario.id}/simulate")
+    cell = "#cell-#{stability.id}-#{gov.id}"
+
+    refute lv |> element(cell) |> render() =~ "(+2)"
+    lv |> element(toggle_selector(timeline_element.id, gov.id, option.id)) |> render_click()
+    assert lv |> element(cell) |> render() =~ "(+2)"
+    assert lv |> element("#global-#{stability.id}") |> render() =~ "(+2)"
+
+    lv |> element(toggle_selector(timeline_element.id, gov.id, option.id)) |> render_click()
+    assert lv |> element(cell) |> render() =~ "(-2)"
+  end
+
+  test "an option carries a preview of what clicking it would change", %{
+    conn: conn,
+    scenario: scenario,
+    stability: stability,
+    timeline_element: timeline_element,
+    gov: gov,
+    option: option
+  } do
+    {:ok, lv, _html} = live(conn, ~p"/scenarios/#{scenario.id}/simulate")
+    button = toggle_selector(timeline_element.id, gov.id, option.id)
+
+    assert preview(lv, button) == %{
+             "cell-#{stability.id}-#{gov.id}" => "+2",
+             "global-#{stability.id}" => "+2"
+           }
+
+    # Once picked, clicking again would take it back.
+    lv |> element(button) |> render_click()
+    assert preview(lv, button)["cell-#{stability.id}-#{gov.id}"] == "−2"
+  end
+
+  test "a what-if hand count feeds the overall index", %{conn: conn, scenario: scenario} do
+    mood =
+      value_dimension_fixture(scenario,
+        key: "mood",
+        name: %{"en" => "Mood"},
+        input_scope: :per_participant,
+        min: 1.0,
+        max: 4.0
+      )
+
+    {:ok, _} =
+      Authoring.update_scenario(scenario, %{
+        overall_index_formula: "mood",
+        overall_index_min: 1.0,
+        overall_index_max: 4.0
+      })
+
+    {:ok, lv, html} = live(conn, ~p"/scenarios/#{scenario.id}/simulate")
+
+    # No tally yet: the index can't be computed, the what-if says so.
+    refute html =~ "Overall Index:"
+    assert lv |> element("#whatif-#{mood.id}") |> render() =~ "not set"
+
+    html =
+      lv
+      |> form("#whatif-#{mood.id}", %{"value" => mood.id, "mean" => "3.5"})
+      |> render_change()
+
+    assert html =~ "Overall Index:"
+    assert lv |> element("#overall-index") |> render() =~ "3.5"
+
+    lv |> element("#whatif-#{mood.id} button[phx-click=clear_whatif]") |> render_click()
+    refute render(lv) =~ "Overall Index:"
+  end
+
+  test "switching the content language", %{conn: conn, scenario: scenario, gov: gov} do
+    {:ok, _} = Authoring.update_group(gov, %{name: %{"en" => "Government", "de" => "Regierung"}})
+    {:ok, lv, _html} = live(conn, ~p"/scenarios/#{scenario.id}/simulate")
+
+    html = lv |> form("#locale-form", %{"locale" => "de"}) |> render_change()
+    assert html =~ "Regierung"
+  end
+
+  defp first_beat_id(scenario) do
+    [e | _] = Authoring.list_timeline_elements(scenario)
+    e.id
+  end
+
+  defp preview(lv, selector) do
+    [json] =
+      lv
+      |> element(selector)
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.attribute("data-preview")
+
+    Jason.decode!(json)
+  end
 end
