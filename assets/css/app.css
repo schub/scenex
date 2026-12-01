@@ -189,3 +189,10 @@
 .markdown-page p {
   font-size: 1.75rem;
 }
+
+/* Dry run board: a value the last click changed flashes once
+   (ScenexWeb.ScenarioLive.Simulate). */
+@keyframes board-flash {
+  from { background-color: color-mix(in oklab, var(--color-primary) 25%, transparent); }
+  to { background-color: transparent; }
+}

@@ -99,6 +99,9 @@ Several agents work on this repo at once. GitHub Issues are the task list;
 4. **Open a pull request into `dev`** that says `Closes #<issue>`, after
    `mix precommit` passes. Swap the label to `status:needs-review`. Merge
    only when Markus says so; CI must be green.
+   After the merge, **close the issue yourself** (`gh issue close <issue>`)
+   and drop its `status:` label: `Closes #<issue>` only fires on merges into
+   `main`, so a merge into `dev` leaves the issue open.
 5. **Keep issues small** and out of each other's files — two agents in
    `console.ex` at once is a merge conflict waiting to happen.
 
