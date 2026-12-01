@@ -55,7 +55,7 @@ the first beat's title are translated so far:
 
 ### Check your translation
 
-The [dry run](09-dry-run.md) has its own language switch — click through the
+The [dry run](09-dry-run.md) has its own language menu — click through the
 whole show in your language and read every text once, on the actual screens.
 
 ## Adding a local touch
