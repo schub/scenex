@@ -30,6 +30,7 @@ Scenex.Authoring    Layer 2. The definition graph + authorization.
 Scenex.Engine       Layer 1. PURE: Sim, Formula, Condition, Index, Scale.
 Scenex.Play         Layer 3. Sessions, event log, capability tokens, runtime.
 Scenex.Media        Per-scenario media library backing content embeds.
+Scenex.Connections  Agent connections (MCP): tokens and per-scenario grants.
 Scenex.I18n         Localized content fields (distinct from Gettext chrome).
 ```
 
@@ -186,6 +187,11 @@ group id is never taken from the client.
 `viewer`) per definition; a session belongs to the author who created it, with
 the scenario owner keeping an override as the recovery path for live events.
 Scenario roles are unrelated to *playing*.
+
+*Agent connections* (ADR [0027](adr/0027-mcp-server.md), `Scenex.Connections`)
+— an agent acts as a user, narrowed per scenario to read or write; no grant
+means no access. Its requests carry a scope with `connection` set; ask
+`Connections.access/2`, which is always the stricter of role and grant.
 
 ## 8. Internationalization
 

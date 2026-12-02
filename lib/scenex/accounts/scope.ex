@@ -17,8 +17,12 @@ defmodule Scenex.Accounts.Scope do
   """
 
   alias Scenex.Accounts.User
+  alias Scenex.Connections.Connection
 
-  defstruct user: nil
+  # `connection` is set when the call comes in through an agent connection
+  # (ADR 0027, `Scenex.Connections`); it can then only narrow what `user` may
+  # do. Browser requests leave it nil.
+  defstruct user: nil, connection: nil
 
   @doc """
   Creates a scope for the given user.
@@ -30,4 +34,9 @@ defmodule Scenex.Accounts.Scope do
   end
 
   def for_user(nil), do: nil
+
+  @doc "A scope acting as the connection's user, narrowed by its grants."
+  def for_connection(%Connection{user: %User{} = user} = connection) do
+    %__MODULE__{user: user, connection: connection}
+  end
 end
