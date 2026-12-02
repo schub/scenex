@@ -261,6 +261,14 @@ session's access QR codes as one printable PDF.
 **Demo scenario** (`Scenex.DemoScenario`) — builds the CIVITAS mini-megagame
 (alpha v0.2) for an owner; idempotent per user, one transaction.
 
+**MCP server** (ADR [0027](adr/0027-mcp-server.md)) — agents reach Scenex
+through `POST /mcp` (`ScenexWeb.MCPController`, protocol in
+`ScenexWeb.MCP.Server`), authenticated by a `Scenex.Connections` token. Tools
+live in `ScenexWeb.MCP.Tools.*`, one module per area, and see only what the
+connection was granted. The scenario document they read is
+`Scenex.Authoring.Document`; the guide they are pointed to is
+`priv/mcp/authoring_guide.md`.
+
 ## 11. Related documents
 
 - [`../README.md`](../README.md) — what Scenex is, and how to run it locally
