@@ -28,7 +28,8 @@ defmodule ScenexWeb.ScenarioLive.Simulate do
   use ScenexWeb, :live_view
 
   alias Scenex.Authoring
-  alias Scenex.Engine.{Condition, Index, Scale, Sim}
+  alias Scenex.Authoring.DryRun
+  alias Scenex.Engine.{Scale, Sim}
   alias Scenex.I18n
 
   @locale_choices Scenex.I18n.locales()
@@ -316,12 +317,7 @@ defmodule ScenexWeb.ScenarioLive.Simulate do
                   id={"index-v#{@rev}"}
                 />
                 <span :if={@overall_index_bands != []} class="ml-1 opacity-70">
-                  ({overall_index_band_label(
-                    @overall_index_score,
-                    @scenario,
-                    @overall_index_bands,
-                    @locale
-                  )})
+                  ({overall_index_band_label(@overall_index_score, @dry, @locale)})
                 </span>
                 <span :if={@overall_index_bands == []} class="ml-1 opacity-50">
                   (no bands defined yet — scoreboard section won't show)
@@ -656,78 +652,31 @@ defmodule ScenexWeb.ScenarioLive.Simulate do
   # ── Building the simulation ───────────────────────────────────────────
 
   defp load_definition(socket) do
-    scenario = socket.assigns.scenario
-    value_defs = Authoring.list_value_dimensions(scenario)
-    groups = Authoring.list_groups(scenario)
-
-    specs = Enum.map(value_defs, &Authoring.to_value_spec/1)
-    group_ids = Enum.map(groups, & &1.id)
-
-    initial =
-      for g <- groups, iv <- Authoring.list_group_initial_values(g), reduce: %{} do
-        acc ->
-          Map.update(
-            acc,
-            iv.value_dimension_id,
-            %{g.id => iv.initial},
-            &Map.put(&1, g.id, iv.initial)
-          )
-      end
-
-    timeline_elements =
-      Authoring.list_timeline_elements(scenario)
-      |> Enum.map(fn e -> %{timeline_element: e, options: Authoring.list_decision_options(e)} end)
-
-    group_dims = Enum.filter(value_defs, &(&1.input_scope == :per_group))
-
-    # The decisions a beat asks for: only groups that have something to pick.
-    decision_slots =
-      Map.new(timeline_elements, fn %{timeline_element: e, options: opts} ->
-        slots =
-          case e.kind do
-            :event -> for g <- groups, options_for_group(opts, g.id) != [], do: g.id
-            :election -> if opts == [], do: [], else: [:winner]
-            :sidequest -> if opts == [], do: [], else: [:outcome]
-          end
-
-        {e.id, slots}
-      end)
+    dry = DryRun.load(socket.assigns.scenario)
 
     assign(socket,
-      value_defs: value_defs,
-      group_dims: group_dims,
-      participant_dims: Enum.filter(value_defs, &(&1.input_scope == :per_participant)),
-      value_index: Map.new(value_defs, &{&1.id, &1}),
-      groups: groups,
-      groups_index: Map.new(groups, &{&1.id, &1}),
-      timeline_elements: timeline_elements,
-      endings: Authoring.list_endings(scenario),
-      overall_index_bands: Authoring.list_overall_index_bands(scenario),
-      per_group_ids: MapSet.new(group_dims, & &1.id),
-      initial_sim: Sim.new(specs, group_ids, initial),
-      decision_slots: decision_slots,
-      total_slots: decision_slots |> Map.values() |> Enum.map(&length/1) |> Enum.sum()
+      dry: dry,
+      value_defs: dry.value_defs,
+      group_dims: dry.group_dims,
+      participant_dims: dry.participant_dims,
+      value_index: Map.new(dry.value_defs, &{&1.id, &1}),
+      groups: dry.groups,
+      groups_index: Map.new(dry.groups, &{&1.id, &1}),
+      timeline_elements: dry.timeline_elements,
+      endings: dry.endings,
+      overall_index_bands: dry.bands,
+      decision_slots: dry.decision_slots,
+      total_slots: dry.decision_slots |> Map.values() |> Enum.map(&length/1) |> Enum.sum()
     )
   end
 
-  # Fold the current selections onto the fresh sim in timeline order, keeping
-  # the state *before* each element for gate evaluation.
+  # The board for the current selections — `Scenex.Authoring.DryRun`, the
+  # same calculation as the MCP simulate tool.
   defp recompute(socket) do
-    %{
-      selections: selections,
-      value_defs: value_defs,
-      endings: endings,
-      decision_slots: decision_slots
-    } = socket.assigns
+    %{dry: dry, selections: selections, whatif: whatif, decision_slots: decision_slots} =
+      socket.assigns
 
-    {sim, sims_before} = fold(socket.assigns, selections)
-    locked = locked_options(socket.assigns.timeline_elements, sims_before, value_defs)
-    globals = Sim.globals(sim)
-
-    ending_status =
-      Map.new(endings, fn ending ->
-        {ending.id, ending_status(ending, global_context(value_defs, globals))}
-      end)
+    run = DryRun.run(dry, selections, whatif)
 
     progress =
       Map.new(decision_slots, fn {eid, slots} ->
@@ -736,62 +685,16 @@ defmodule ScenexWeb.ScenarioLive.Simulate do
 
     socket =
       assign(socket,
-        sim: sim,
-        globals: globals,
-        locked: locked,
-        ending_status: ending_status,
+        sim: run.sim,
+        globals: run.globals,
+        locked: run.locked,
+        ending_status: run.ending_status,
         progress: progress,
         decided: progress |> Map.values() |> Enum.map(&elem(&1, 1)) |> Enum.sum(),
-        overall_index_score: overall_index(socket.assigns.scenario, value_defs, globals)
+        overall_index_score: run.overall_index
       )
 
     assign(socket, previews: previews(socket.assigns))
-  end
-
-  defp fold(assigns, selections) do
-    %{
-      initial_sim: sim0,
-      whatif: whatif,
-      timeline_elements: timeline_elements,
-      groups: groups,
-      per_group_ids: per_group_ids
-    } = assigns
-
-    sim0 =
-      Enum.reduce(whatif, sim0, fn {vid, mean}, s -> Sim.record_tally(s, vid, %{mean => 1}) end)
-
-    Enum.reduce(timeline_elements, {sim0, %{}}, fn %{timeline_element: e, options: opts},
-                                                   {acc, before_map} ->
-      before_map = Map.put(before_map, e.id, acc)
-
-      acc =
-        Enum.reduce(slots_for(e, groups), acc, fn slot, s ->
-          with oid when not is_nil(oid) <- selections[{e.id, slot}],
-               %{} = option <- Enum.find(opts, &(&1.id == oid)) do
-            apply_option(s, option, per_group_ids)
-          else
-            _ -> s
-          end
-        end)
-
-      {acc, before_map}
-    end)
-  end
-
-  defp slots_for(%{kind: :event}, groups), do: Enum.map(groups, & &1.id)
-  defp slots_for(%{kind: :election}, _groups), do: [:winner]
-  defp slots_for(%{kind: :sidequest}, _groups), do: [:outcome]
-
-  # An effect targets its explicit group (outcome matrices) or falls back to
-  # the option's own deciding group (event options).
-  defp apply_option(sim, %{group_id: own_group_id, effects: effects}, per_group_ids) do
-    Enum.reduce(effects, sim, fn eff, acc ->
-      target = eff.group_id || own_group_id
-
-      if target && MapSet.member?(per_group_ids, eff.value_dimension_id),
-        do: Sim.apply_effect(acc, eff.value_dimension_id, target, eff.delta),
-        else: acc
-    end)
   end
 
   # ── Board changes: what the last click did, what a click would do ─────
@@ -833,24 +736,24 @@ defmodule ScenexWeb.ScenarioLive.Simulate do
       timeline_elements: timeline_elements,
       selections: selections,
       locked: locked,
-      value_defs: value_defs,
-      scenario: scenario
+      dry: dry,
+      whatif: whatif
     } = assigns
 
     now = board_snapshot(assigns)
 
     for %{timeline_element: e, options: opts} <- timeline_elements,
         option <- opts,
-        key = {e.id, option_slot(e, option)},
+        key = {e.id, DryRun.option_slot(e, option)},
         selections[key] == option.id or not MapSet.member?(locked, option.id),
         into: %{} do
-      {sim, _} = fold(assigns, toggle(selections, key, option.id))
+      {sim, _} = DryRun.fold(dry, toggle(selections, key, option.id), whatif)
       globals = Sim.globals(sim)
 
       after_click = %{
         sim: sim,
         globals: globals,
-        index: overall_index(scenario, value_defs, globals)
+        index: DryRun.overall_index(dry, globals)
       }
 
       changes =
@@ -860,24 +763,13 @@ defmodule ScenexWeb.ScenarioLive.Simulate do
     end
   end
 
-  defp option_slot(%{kind: :event}, option), do: option.group_id
-  defp option_slot(%{kind: :election}, _option), do: :winner
-  defp option_slot(%{kind: :sidequest}, _option), do: :outcome
-
   defp cell_id({:cell, vid, gid}), do: "cell-#{vid}-#{gid}"
   defp cell_id({:global, vid}), do: "global-#{vid}"
   defp cell_id(:index), do: "overall-index"
 
   # ── What-if hand counts ───────────────────────────────────────────────
 
-  # A per-participant value is counted on its steps' scale (1..N); without
-  # steps, fall back to the value's own bounds.
-  defp whatif_range(%{steps: [_ | _] = steps}) do
-    positions = Enum.map(steps, & &1.position)
-    {Enum.min(positions) * 1.0, Enum.max(positions) * 1.0}
-  end
-
-  defp whatif_range(vd), do: {(vd.min || 1) * 1.0, (vd.max || 5) * 1.0}
+  defp whatif_range(vd), do: DryRun.whatif_range(vd)
 
   defp whatif_mid(vd) do
     {lo, hi} = whatif_range(vd)
@@ -893,88 +785,15 @@ defmodule ScenexWeb.ScenarioLive.Simulate do
 
   defp step_face(_vd, _mean), do: ""
 
-  # ── Gates ─────────────────────────────────────────────────────────────
-
-  defp locked_options(timeline_elements, sims_before, value_defs) do
-    for %{timeline_element: e, options: opts} <- timeline_elements,
-        option <- opts,
-        option.condition,
-        gate_closed?(option, sims_before[e.id], value_defs),
-        into: MapSet.new(),
-        do: option.id
-  end
-
-  defp gate_closed?(option, sim_before, value_defs) do
-    context = condition_context(option, sim_before, value_defs)
-
-    case Condition.evaluate(option.condition, context) do
-      {:ok, false} -> true
-      # Fail-open: an unevaluable gate never blocks (the GM disposes anyway).
-      _ -> false
-    end
-  end
-
-  defp condition_context(option, sim, value_defs) do
-    context = %{global: global_context(value_defs, Sim.globals(sim))}
-
-    case option.group_id do
-      nil ->
-        context
-
-      group_id ->
-        self_values =
-          Map.new(
-            for vd <- value_defs, is_number(Sim.get(sim, vd.id, group_id)) do
-              {vd.key, Sim.get(sim, vd.id, group_id)}
-            end
-          )
-
-        Map.put(context, :self, self_values)
-    end
-  end
-
-  defp global_context(value_defs, globals) do
-    Map.new(for vd <- value_defs, is_number(globals[vd.id]), do: {vd.key, globals[vd.id]})
-  end
-
   # ── Overall Index ─────────────────────────────────────────────────────
-  # Same formula/gating as Scenex.Play.overall_index/1, over this
-  # sandbox's own sim instead of a live session's.
-
-  defp overall_index(scenario, value_defs, globals) do
-    with formula when is_binary(formula) <- scenario.overall_index_formula,
-         min when is_number(min) <- scenario.overall_index_min,
-         max when is_number(max) <- scenario.overall_index_max do
-      case Index.evaluate(formula, global_context(value_defs, globals)) do
-        {:ok, score} -> score
-        _ -> nil
-      end
-    else
-      _ -> nil
-    end
-  end
 
   defp overall_index_label(scenario, locale),
     do: I18n.t!(scenario.overall_index_name, locale, default: "Overall Index")
 
-  # The precise current band — `bands` is worst-to-best (position ascending,
-  # how they're authored); Scale.label/4 wants best-to-worst.
-  defp overall_index_band_label(score, scenario, bands, locale) do
-    labels = bands |> Enum.reverse() |> Enum.map(&I18n.t!(&1.name, locale, default: "—"))
-    Scale.label(score, scenario.overall_index_min, scenario.overall_index_max, labels)
-  end
+  # The precise current band, unlike the audience scoreboard.
+  defp overall_index_band_label(score, dry, locale), do: DryRun.band(dry, score, locale)
 
   # ── Endings ───────────────────────────────────────────────────────────
-
-  defp ending_status(%{condition: nil}, _global_context), do: :open
-
-  defp ending_status(%{condition: condition}, global_context) do
-    case Condition.evaluate(condition, %{global: global_context}) do
-      {:ok, true} -> :recommended
-      {:ok, false} -> :not_matching
-      {:error, _} -> :open
-    end
-  end
 
   defp ending_row(:recommended), do: "bg-success/10 ring-1 ring-success/40"
   defp ending_row(:not_matching), do: "bg-base-200 opacity-50"

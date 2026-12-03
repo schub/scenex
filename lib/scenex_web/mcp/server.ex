@@ -24,7 +24,8 @@ defmodule ScenexWeb.MCP.Server do
   Every entity has a key: for authors and the GM only, never shown to the audience. \
   Audience text is in localized fields (locale -> text; the scenario's source_locale \
   always filled). Call get_authoring_guide before explaining or writing formulas, \
-  conditions or scenario content. Show the user your plan before larger changes.\
+  conditions or scenario content. After changing numbers, check them with simulate. \
+  Show the user your plan before larger changes.\
   """
 
   @type response :: {:reply, map()} | :noreply

@@ -96,6 +96,27 @@ naming stretches of that range. `viz_min`/`viz_max` only narrow the gauge.
 - Not possible here: deleting a whole scenario, publishing it, uploading
   media. The user does that in Scenex.
 
+## Checking with simulate
+
+`simulate` plays a scenario through exactly like the Dry Run page:
+
+- `picks`: beat key → option key (vote, wildcard) or `{group key: option key}`
+  (event). A pick whose gate is closed at that point is skipped and reported.
+- `strategy` for every slot without a pick: `careful` (the option with the
+  best Overall Index afterwards), `reckless` (the worst), `mixed` (careful 70%
+  of the time, else random), `random`. Without one, unpicked slots stay
+  undecided. The scoring strategies need an Overall Index.
+- `whatif`: an assumed average for a hand-counted value (e.g. `{"morale": 3}`)
+  — without it the value has no global, and formulas using it can't be
+  evaluated.
+- `runs` (up to 500) for `mixed` and `random`: the report then gives the
+  spread of the Overall Index and bands, how often each ending is the top
+  recommendation, average globals, and how often values hit their limits.
+
+- `skip`: beat keys the show leaves out — a real show may skip beats or
+  play only one of two variants. Everything else is played, in timeline
+  order. A skipped beat's picks are ignored.
+
 ## Formula languages
 
 **Aggregation** (a value's `aggregation`: per-group numbers → global):
