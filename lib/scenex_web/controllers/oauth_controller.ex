@@ -60,7 +60,7 @@ defmodule ScenexWeb.OAuthController do
   end
 
   def register(conn, params) do
-    case OAuth.register_client(Map.drop(params, ["_json"])) do
+    case OAuth.register_client(Map.drop(params, ["_json"]), source(conn)) do
       {:ok, client, secret} ->
         body = %{
           client_id: client.client_id,
@@ -79,6 +79,15 @@ defmodule ScenexWeb.OAuthController do
             else: body
 
         conn |> no_store() |> put_status(201) |> json(body)
+
+      {:error, :rate_limited} ->
+        conn
+        |> put_resp_header("retry-after", "3600")
+        |> put_status(429)
+        |> json(%{
+          error: "temporarily_unavailable",
+          error_description: "Too many registrations right now. Try again later."
+        })
 
       {:error, error, description} ->
         conn |> put_status(400) |> json(%{error: error, error_description: description})
@@ -115,6 +124,13 @@ defmodule ScenexWeb.OAuthController do
           "Use authorization_code or refresh_token."
         )
     end
+  end
+
+  # The registering sender for the per-source limit: a keyed hash of its IP,
+  # so no IP address is ever stored.
+  defp source(conn) do
+    ip = conn.remote_ip |> :inet.ntoa() |> to_string()
+    :crypto.mac(:hmac, :sha256, conn.secret_key_base, "oauth-register:" <> ip)
   end
 
   # Handled by ScenexWeb.Plugs.CORS before it gets here.
