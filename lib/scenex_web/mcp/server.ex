@@ -10,7 +10,7 @@ defmodule ScenexWeb.MCP.Server do
   """
 
   alias Scenex.Accounts.Scope
-  alias ScenexWeb.MCP.Tools
+  alias ScenexWeb.MCP.{Prompts, Tools}
 
   @protocol_versions ["2025-11-25", "2025-06-18", "2025-03-26"]
 
@@ -24,7 +24,7 @@ defmodule ScenexWeb.MCP.Server do
   Every entity has a key: for authors and the GM only, never shown to the audience. \
   Audience text is in localized fields (locale -> text; the scenario's source_locale \
   always filled). Call get_authoring_guide before explaining or writing formulas, \
-  conditions or scenario content.\
+  conditions or scenario content. Show the user your plan before larger changes.\
   """
 
   @type response :: {:reply, map()} | :noreply
@@ -47,7 +47,7 @@ defmodule ScenexWeb.MCP.Server do
     {:ok,
      %{
        protocolVersion: negotiate(params["protocolVersion"]),
-       capabilities: %{tools: %{listChanged: false}},
+       capabilities: %{tools: %{listChanged: false}, prompts: %{listChanged: false}},
        serverInfo: %{name: "scenex", title: "Scenex", version: version()},
        instructions: @instructions
      }}
@@ -65,6 +65,15 @@ defmodule ScenexWeb.MCP.Server do
   end
 
   defp request("tools/call", _params, _scope), do: {:error, -32_602, "Missing tool name"}
+
+  defp request("prompts/list", _params, _scope), do: {:ok, %{prompts: Prompts.list()}}
+
+  defp request("prompts/get", %{"name" => name} = params, _scope) when is_binary(name) do
+    case Prompts.get(name, params["arguments"] || %{}) do
+      {:ok, prompt} -> {:ok, prompt}
+      {:error, message} -> {:error, -32_602, message}
+    end
+  end
 
   defp request(method, _params, _scope), do: {:error, -32_601, "Method not found: #{method}"}
 

@@ -16,7 +16,7 @@ defmodule ScenexWeb.MCP.Tools do
   @callback call(name :: String.t(), arguments :: map(), scope :: %Scope{}) ::
               {:ok, term()} | {:text, String.t()} | {:error, String.t()} | :unknown
 
-  @modules [ScenexWeb.MCP.Tools.Read]
+  @modules [ScenexWeb.MCP.Tools.Read, ScenexWeb.MCP.Tools.Authoring]
 
   def definitions, do: Enum.flat_map(@modules, & &1.definitions())
 

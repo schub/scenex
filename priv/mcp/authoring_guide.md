@@ -67,6 +67,35 @@ the GM at any time; they never touch the numbers.
 `formula`, its range `min`..`max`, and `bands` (worst = position 0 → best)
 naming stretches of that range. `viz_min`/`viz_max` only narrow the gauge.
 
+## Writing
+
+- **One tool per kind of entity** (`upsert_values`, `upsert_groups`,
+  `upsert_labels`, `upsert_beats`, `upsert_options`, `upsert_endings`,
+  `upsert_pages`), each taking a list of `items`. A whole list is applied
+  **all or nothing**: the first failing item rolls everything back and the
+  error names it.
+- **Upsert by key**: an existing entity changes only the fields you send; a
+  new one needs its display text (`name`, or `title` for beats and endings).
+  Rename with `new_key`. Omit `position` to append at the end.
+- **Localized fields merge per locale**: sending `{"de": "…"}` adds or
+  replaces German and leaves the other languages alone; `""` or `null`
+  removes that language.
+- **Lists replace when sent**: a value's `steps`, an option's `effects` and
+  `labels`, the Overall Index `bands`. Send the complete list. A group's
+  `initial_values` merge per value key.
+- **Options** name their `beat` (and, for events, their `group`). Effects:
+  `{value, delta}` on events, `{value, group, delta}` on votes and
+  wildcards. Mark at most one option per group (per beat, for a vote) as
+  `is_default`.
+- Order of work: values and groups first, then labels and beats, then
+  options, then endings and `update_scenario` for the Overall Index —
+  formulas and conditions can only name values that exist.
+- `delete_entity` removes one entity by key (an option also needs its
+  `beat`; deleting a beat deletes its options). A group a session already
+  played with is archived instead of deleted.
+- Not possible here: deleting a whole scenario, publishing it, uploading
+  media. The user does that in Scenex.
+
 ## Formula languages
 
 **Aggregation** (a value's `aggregation`: per-group numbers → global):
