@@ -1,7 +1,8 @@
 defmodule Scenex.Connections.Connection do
   @moduledoc """
-  One way in for an agent (ADR 0027): a personal access token (`:token`) or,
-  later, an OAuth grant (`:oauth`). Belongs to a user and acts as that user —
+  One way in for an agent (ADR 0027): a personal access token (`:token`) or
+  an OAuth client the user approved (`:oauth`, see `Scenex.OAuth`). Belongs
+  to a user and acts as that user —
   but only on the scenarios it holds a `Scenex.Connections.Grant` for.
 
   A token is shown once at creation; only its SHA-256 hash is stored, plus a
@@ -28,6 +29,7 @@ defmodule Scenex.Connections.Connection do
     field :last_used_at, :utc_datetime
 
     belongs_to :user, User
+    belongs_to :oauth_client, Scenex.OAuth.Client
     has_many :grants, Grant
 
     timestamps()
