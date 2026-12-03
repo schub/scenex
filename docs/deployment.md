@@ -160,6 +160,13 @@ server {
 The app trusts these via `Plug.RewriteOn` in `endpoint.ex`, and `check_origin`
 matches `PHX_HOST`.
 
+MCP clients such as Claude reach `/mcp`, `/oauth/*` and
+`/.well-known/oauth-*` on this same host (ADR 0027; Claude Desktop's custom
+connectors call from Anthropic's servers, so these must be publicly
+reachable). The catch-all `location /` covers them — if a
+`location /.well-known/` block is ever added (e.g. for ACME), limit it to
+`/.well-known/acme-challenge/`.
+
 If media uploads near `MEDIA_MAX_UPLOAD_MB` are expected, raise
 `client_max_body_size` here too — nginx's 1 MB default will reject them before
 Phoenix ever sees them.

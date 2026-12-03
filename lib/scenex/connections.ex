@@ -78,6 +78,28 @@ defmodule Scenex.Connections do
 
   def create_token(%Scope{}, _attrs), do: {:error, :unauthorized}
 
+  @doc """
+  The user's connection for an OAuth client, created on first approval and
+  reused when the client is approved again. Named after the client.
+  """
+  def oauth_connection(
+        %Scope{user: %User{} = user, connection: nil},
+        %Scenex.OAuth.Client{} = client
+      ) do
+    case Repo.get_by(Connection, user_id: user.id, oauth_client_id: client.id) do
+      nil ->
+        Repo.insert(%Connection{
+          user_id: user.id,
+          kind: :oauth,
+          oauth_client_id: client.id,
+          name: client.client_name
+        })
+
+      connection ->
+        {:ok, connection}
+    end
+  end
+
   @doc "Rename a connection or switch `may_create`."
   def update_connection(%Scope{} = scope, %Connection{} = connection, attrs) do
     with :ok <- manage(scope, connection) do
@@ -167,14 +189,14 @@ defmodule Scenex.Connections do
         :error
 
       connection ->
-        {:ok, connection |> touch() |> Scope.for_connection()}
+        {:ok, connection |> mark_used() |> Scope.for_connection()}
     end
   end
 
   def verify_token(_token), do: :error
 
-  # Record use, but write at most once a minute — an agent calls in bursts.
-  defp touch(%Connection{last_used_at: last} = connection) do
+  @doc "Record use of a connection, writing at most once a minute (agents call in bursts)."
+  def mark_used(%Connection{last_used_at: last} = connection) do
     now = DateTime.utc_now(:second)
 
     if is_nil(last) or DateTime.diff(now, last) >= 60 do

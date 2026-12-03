@@ -191,7 +191,10 @@ Scenario roles are unrelated to *playing*.
 *Agent connections* (ADR [0027](adr/0027-mcp-server.md), `Scenex.Connections`)
 — an agent acts as a user, narrowed per scenario to read or write; no grant
 means no access. Its requests carry a scope with `connection` set; ask
-`Connections.access/2`, which is always the stricter of role and grant.
+`Connections.access/2`, which is always the stricter of role and grant. A
+connection comes from a personal access token or from approving an OAuth
+client (`Scenex.OAuth` — Scenex is its own authorization server, so Claude
+Desktop connects with a login and a consent page).
 
 ## 8. Internationalization
 
