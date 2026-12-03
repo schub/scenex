@@ -82,8 +82,8 @@ defmodule ScenexWeb.MCP.Prompts do
     Read get_authoring_guide, then the scenario with get_scenario (one language is enough). \
     Look for options that are better than the alternatives in every way, values that run \
     into their limits, beats that barely move the board, and endings that can never — or \
-    always — be reached. If a simulate tool is available, play the show through as a \
-    careful, a reckless and a mixed room.
+    always — be reached. Use simulate to play the show through as a careful, a reckless \
+    and a mixed room (several runs for mixed and random), with a few assumed hand counts.
 
     Report what you found and suggest concrete changes. Change nothing until I agree.
     """

@@ -164,9 +164,9 @@ defmodule ScenexWeb.MCPAuthoringTest do
     assert Authoring.list_groups(scenario) == []
   end
 
-  test "lists 14 tools and 3 prompts", %{token: token} do
+  test "lists 15 tools and 3 prompts", %{token: token} do
     %{"result" => %{"tools" => tools}} = rpc(token, "tools/list", %{})
-    assert length(tools) == 14
+    assert length(tools) == 15
 
     assert ~w(create_scenario update_scenario upsert_values upsert_groups upsert_labels upsert_beats
               upsert_options upsert_endings upsert_pages delete_entity) --
