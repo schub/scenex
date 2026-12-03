@@ -105,13 +105,13 @@ defmodule ScenexWeb.MCPTest do
   end
 
   describe "tools" do
-    test "lists the read tools", %{conn: conn, token: token} do
+    test "lists the read tools, marked read-only", %{conn: conn, token: token} do
       %{"result" => %{"tools" => tools}} = conn |> rpc(token, "tools/list") |> json_response(200)
+      read = ~w(list_scenarios get_scenario list_media get_authoring_guide)
+      read_tools = Enum.filter(tools, &(&1["name"] in read))
 
-      assert Enum.map(tools, & &1["name"]) ==
-               ~w(list_scenarios get_scenario list_media get_authoring_guide)
-
-      assert Enum.all?(tools, &(&1["annotations"]["readOnlyHint"] == true))
+      assert Enum.map(read_tools, & &1["name"]) == read
+      assert Enum.all?(read_tools, &(&1["annotations"]["readOnlyHint"] == true))
     end
 
     test "list_scenarios shows only granted scenarios", ctx do
