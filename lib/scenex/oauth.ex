@@ -20,6 +20,11 @@ defmodule Scenex.OAuth do
   Revoking the connection (Connected apps) deletes its codes and tokens, so
   the client is locked out at once. Tokens and codes are stored as SHA-256
   hashes only.
+
+  Registration needs no login, so it is bounded: every registration first
+  sweeps clients nobody approved within a day and expired codes and tokens
+  (`sweep/1`), one sender may register 20 clients an hour, and at most 500
+  clients may await approval at once.
   """
 
   import Ecto.Query, warn: false
@@ -34,19 +39,37 @@ defmodule Scenex.OAuth do
   @access_ttl 60 * 60
   @refresh_ttl 30 * 24 * 60 * 60
 
+  # Registration is open (every MCP client registers itself before anyone
+  # logs in), so it is bounded: a client nobody approves is swept after a
+  # day, one source may register a few per hour, and the number of
+  # never-approved clients has a hard cap.
+  @unapproved_ttl 24 * 60 * 60
+  @per_source_per_hour 20
+  @max_unapproved 500
+
   def access_token_ttl, do: @access_ttl
 
   # ── Clients ───────────────────────────────────────────────────────────
 
   @doc """
   Register a client from its RFC 7591 metadata. Returns `{:ok, client,
-  secret}` (`secret` nil for a public client) or `{:error, error, description}`
-  with an RFC 7591 error code.
+  secret}` (`secret` nil for a public client), `{:error, error, description}`
+  with an RFC 7591 error code, or `{:error, :rate_limited}` when `source`
+  (an opaque id of the sender, e.g. a keyed hash of its IP) registered too
+  many clients in the last hour, or too many clients await approval.
+
+  Sweeps stale clients, codes and tokens first (`sweep/1`).
   """
-  def register_client(params) when is_map(params) do
+  def register_client(params, source \\ nil)
+
+  def register_client(params, source) when is_map(params) do
     auth_method = params["token_endpoint_auth_method"] || "none"
+    sweep()
 
     cond do
+      rate_limited?(source) ->
+        {:error, :rate_limited}
+
       auth_method not in ~w(none client_secret_post client_secret_basic) ->
         {:error, "invalid_client_metadata",
          "token_endpoint_auth_method #{auth_method} is not supported"}
@@ -60,7 +83,8 @@ defmodule Scenex.OAuth do
 
         %Client{
           client_id: random("sxc_"),
-          client_secret_hash: secret && hash(secret)
+          client_secret_hash: secret && hash(secret),
+          registered_from: source
         }
         |> Client.changeset(%{
           client_name: params["client_name"] || "Unnamed app",
@@ -77,7 +101,41 @@ defmodule Scenex.OAuth do
     end
   end
 
-  def register_client(_params), do: {:error, "invalid_client_metadata", "expected a JSON object"}
+  def register_client(_params, _source),
+    do: {:error, "invalid_client_metadata", "expected a JSON object"}
+
+  defp rate_limited?(source) do
+    hour_ago = DateTime.add(DateTime.utc_now(:second), -3600)
+
+    by_source =
+      is_binary(source) and
+        Repo.aggregate(
+          from(c in Client, where: c.registered_from == ^source and c.inserted_at > ^hour_ago),
+          :count
+        ) >= @per_source_per_hour
+
+    by_source or
+      Repo.aggregate(from(c in Client, where: is_nil(c.approved_at)), :count) >= @max_unapproved
+  end
+
+  @doc """
+  Delete what nobody needs any more: clients never approved within a day of
+  registering, and expired codes and tokens. Clients someone approved stay,
+  even after their connection is revoked — reconnecting works without
+  registering again. Returns the number of rows deleted per kind.
+  """
+  def sweep(now \\ DateTime.utc_now(:second)) do
+    {clients, _} =
+      Repo.delete_all(
+        from c in Client,
+          where: is_nil(c.approved_at) and c.inserted_at < ^DateTime.add(now, -@unapproved_ttl)
+      )
+
+    {codes, _} = Repo.delete_all(from c in Code, where: c.expires_at <= ^now)
+    {tokens, _} = Repo.delete_all(from t in Token, where: t.expires_at <= ^now)
+
+    %{clients: clients, codes: codes, tokens: tokens}
+  end
 
   defp error_code(changeset) do
     if Keyword.has_key?(changeset.errors, :redirect_uris),
@@ -122,6 +180,10 @@ defmodule Scenex.OAuth do
     %{redirect_uri: redirect_uri, code_challenge: challenge} = params
 
     Repo.transaction(fn ->
+      Repo.update_all(from(c in Client, where: c.id == ^client.id),
+        set: [approved_at: DateTime.utc_now(:second)]
+      )
+
       with {:ok, connection} <- Connections.oauth_connection(scope, client),
            {:ok, connection} <-
              Connections.update_connection(scope, connection, %{may_create: !!params[:may_create]}),

@@ -18,6 +18,11 @@ defmodule Scenex.OAuth.Client do
     field :client_secret_hash, :binary, redact: true
     field :client_name, :string
     field :redirect_uris, {:array, :string}, default: []
+    # Set when a user approves it; a client never approved is swept after a
+    # grace period (`Scenex.OAuth.sweep/1`).
+    field :approved_at, :utc_datetime
+    # An HMAC of the registering IP, for the per-source limit — never the IP.
+    field :registered_from, :binary, redact: true
 
     timestamps()
   end

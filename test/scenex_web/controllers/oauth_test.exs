@@ -144,6 +144,14 @@ defmodule ScenexWeb.OAuthTest do
       refute Map.has_key?(body, "client_secret")
     end
 
+    test "too many registrations from one sender get 429" do
+      for _ <- 1..20, do: assert(register() |> json_response(201))
+
+      conn = register()
+      assert %{"error" => "temporarily_unavailable"} = json_response(conn, 429)
+      assert get_resp_header(conn, "retry-after") == ["3600"]
+    end
+
     test "redirect URIs must be https or loopback" do
       assert %{"error" => "invalid_redirect_uri"} =
                register(%{redirect_uris: ["http://evil.example/cb"]}) |> json_response(400)
