@@ -167,17 +167,26 @@ defmodule Scenex.Connections do
         :error
 
       connection ->
-        now = DateTime.utc_now(:second)
-
-        Repo.update_all(from(c in Connection, where: c.id == ^connection.id),
-          set: [last_used_at: now]
-        )
-
-        {:ok, Scope.for_connection(%{connection | last_used_at: now})}
+        {:ok, connection |> touch() |> Scope.for_connection()}
     end
   end
 
   def verify_token(_token), do: :error
+
+  # Record use, but write at most once a minute — an agent calls in bursts.
+  defp touch(%Connection{last_used_at: last} = connection) do
+    now = DateTime.utc_now(:second)
+
+    if is_nil(last) or DateTime.diff(now, last) >= 60 do
+      Repo.update_all(from(c in Connection, where: c.id == ^connection.id),
+        set: [last_used_at: now]
+      )
+
+      %{connection | last_used_at: now}
+    else
+      connection
+    end
+  end
 
   @doc """
   What the scope may do with a scenario: `:none`, `:read` or `:write` —
@@ -200,6 +209,22 @@ defmodule Scenex.Connections do
 
   def can_read?(scope, scenario), do: access(scope, scenario) in [:read, :write]
   def can_write?(scope, scenario), do: access(scope, scenario) == :write
+
+  @doc """
+  The scenario with `id` if the scope may at least read it:
+  `{:ok, scenario, :read | :write}`, else `{:error, :not_found}` — the same
+  answer for a scenario that doesn't exist and one without access, so a
+  connection can't probe for scenarios it wasn't granted.
+  """
+  def get_scenario(%Scope{} = scope, id) do
+    with {:ok, uuid} <- Ecto.UUID.cast(id || ""),
+         %Scenario{} = scenario <- Repo.get(Scenario, uuid),
+         access when access != :none <- access(scope, scenario) do
+      {:ok, scenario, access}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
 
   @doc """
   The scenarios the scope can see, as `[{scenario, :read | :write}]`, most

@@ -29,6 +29,14 @@ defmodule ScenexWeb.Router do
     end
   end
 
+  # MCP endpoint for agents (ADR 0027): bearer-token auth, no session or
+  # CSRF — see ScenexWeb.MCPController.
+  scope "/mcp", ScenexWeb do
+    post "/", MCPController, :handle
+    get "/", MCPController, :method_not_allowed
+    delete "/", MCPController, :method_not_allowed
+  end
+
   # Other scopes may use custom stacks.
   # scope "/api", ScenexWeb do
   #   pipe_through :api
