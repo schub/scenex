@@ -6,95 +6,95 @@
 [← Mars Colony](mars-colony.md) · [Contents](index.md)
 
 ```text
-Mars Colony balance check — 084d2169-772c-41b6-a7bb-3061510112a1
+Mars Colony balance check — 4d74866d-96b8-4654-ba45-c5091bf7a52b
 Starting Vitality: 3.70
 
 == Random teams, random wildcard luck (5000 runs)
   Vitality by beat (mean / min / max):
     start          3.70  3.70  3.70   (Struggling)
-    what_to_bring  3.99  3.35  5.05   (Struggling)
-    touchdown      4.17  2.98  5.40   (Getting By)
-    settling_in    4.38  2.88  5.90   (Getting By)
-    the_storm      3.81  2.17  5.45   (Struggling)
-    rationing      3.61  2.08  5.45   (Struggling)
-    end            3.61  1.80  5.97   (Struggling)
+    what_to_bring  4.00  3.35  5.05   (Getting By)
+    touchdown      4.16  2.98  5.45   (Getting By)
+    settling_in    4.36  2.70  5.83   (Getting By)
+    the_storm      3.81  2.25  5.63   (Struggling)
+    rationing      3.61  2.13  5.42   (Struggling)
+    end            3.60  1.85  5.72   (Struggling)
   Recommended ending:
-    getting_by      55.14%
-    on_the_brink    44.72%
-    colony_holds     0.14%
+    getting_by      54.78%
+    on_the_brink    45.14%
+    colony_holds     0.08%
   Final band:
-    Barely Holding On    0.12%
-    Getting By          27.88%
-    Struggling          72.00%
+    Barely Holding On    0.04%
+    Getting By          27.30%
+    Struggling          72.66%
   Final globals (mean):
-    life_support   3.60
-    supplies       3.11
-    progress       5.80
-    risk           8.04
+    life_support   3.58
+    supplies       3.08
+    progress       5.81
+    risk           8.06
   Shades / vote:
-    :alone_gated                                  23.32%
-    :vote_held                                    34.24%
-    {:shade, "rationing_holding"}                 36.94%
-    {:shade, "rationing_struggling"}              63.06%
-    {:vote, "Extend the mission"}                 15.00%
-    {:vote, "Go it alone"}                         3.76%
-    {:vote, "Sponsor deal"}                       15.48%
+    :alone_gated                                  22.20%
+    :vote_held                                    32.58%
+    {:shade, "rationing_holding"}                 36.50%
+    {:shade, "rationing_struggling"}              63.50%
+    {:vote, "Extend the mission"}                 14.32%
+    {:vote, "Go it alone"}                         3.48%
+    {:vote, "Sponsor deal"}                       14.78%
   Values pinned at a bound at the end:
-    engineering.life_support=10     35.72%
-    medical.risk=0                  24.90%
-    agriculture.risk=10             14.50%
-    science.progress=10             11.48%
-    engineering.supplies=0           9.58%
-    medical.life_support=10          6.94%
-    medical.supplies=0               6.82%
-    agriculture.supplies=10          6.76%
+    engineering.life_support=10     34.92%
+    medical.risk=0                  26.10%
+    agriculture.risk=10             13.62%
+    engineering.supplies=0          10.50%
+    science.progress=10             10.46%
+    medical.supplies=0               7.26%
+    agriculture.supplies=10          6.86%
+    medical.life_support=10          6.76%
   Gates closed (share of runs the option was locked):
-    Battery bank                                  49.34%
-    Bury the cables                               16.56%
-    Second greenhouse                              8.66%
-    Weather radar                                 25.50%
+    Battery bank                                  49.06%
+    Bury the cables                               16.72%
+    Second greenhouse                              7.92%
+    Weather radar                                 25.20%
   Options never chosen at random:
     (none)
 
 == Mixed teams (70% careful), random wildcard luck (1000 runs)
   Vitality by beat (mean / min / max):
     start          3.70  3.70  3.70   (Struggling)
-    what_to_bring  4.66  3.40  5.05   (Getting By)
-    touchdown      4.90  3.85  5.50   (Getting By)
-    settling_in    5.27  4.00  6.40   (Getting By)
-    the_storm      4.90  3.58  5.85   (Getting By)
-    rationing      4.80  3.10  5.85   (Getting By)
-    end            4.67  2.85  6.15   (Getting By)
+    what_to_bring  4.67  3.45  5.05   (Getting By)
+    touchdown      4.90  3.83  5.50   (Getting By)
+    settling_in    5.28  3.88  6.20   (Getting By)
+    the_storm      4.90  3.70  5.88   (Getting By)
+    rationing      4.82  3.40  5.90   (Getting By)
+    end            4.69  3.10  6.25   (Getting By)
   Recommended ending:
-    getting_by      91.90%
-    colony_holds     7.00%
-    on_the_brink     1.10%
+    getting_by      91.80%
+    colony_holds     6.90%
+    on_the_brink     1.30%
   Final band:
-    Getting By          89.20%
-    Steady               0.70%
-    Struggling          10.10%
+    Getting By          90.70%
+    Steady               0.60%
+    Struggling           8.70%
   Final globals (mean):
-    life_support   4.98
-    supplies       4.52
-    progress       5.85
+    life_support   5.01
+    supplies       4.57
+    progress       5.86
     risk           6.67
   Shades / vote:
-    :alone_gated                                   4.50%
-    :vote_held                                    37.30%
-    {:shade, "rationing_holding"}                 98.20%
-    {:shade, "rationing_struggling"}               1.80%
-    {:vote, "Extend the mission"}                 20.50%
+    :alone_gated                                   3.70%
+    :vote_held                                    38.00%
+    {:shade, "rationing_holding"}                 99.00%
+    {:shade, "rationing_struggling"}               1.00%
+    {:vote, "Extend the mission"}                 20.90%
     {:vote, "Go it alone"}                         3.50%
-    {:vote, "Sponsor deal"}                       13.30%
+    {:vote, "Sponsor deal"}                       13.60%
   Values pinned at a bound at the end:
-    engineering.life_support=10     42.30%
-    science.supplies=10             13.20%
-    medical.risk=0                  10.10%
-    agriculture.supplies=10          8.30%
-    command.supplies=10              5.20%
-    engineering.progress=0           3.40%
-    medical.life_support=10          3.30%
-    medical.supplies=10              1.90%
+    engineering.life_support=10     41.10%
+    science.supplies=10             11.60%
+    medical.risk=0                   9.50%
+    agriculture.supplies=10          8.50%
+    command.supplies=10              5.40%
+    medical.life_support=10          4.50%
+    engineering.progress=0           4.20%
+    medical.supplies=10              2.30%
 
 == Careful teams, lucky wildcards (200 runs)
   Vitality by beat (mean / min / max):
@@ -104,25 +104,25 @@ Starting Vitality: 3.70
     settling_in    5.70  5.70  5.70   (Getting By)
     the_storm      5.48  5.47  5.47   (Getting By)
     rationing      5.48  5.47  5.47   (Getting By)
-    end            5.91  5.70  6.13   (Getting By)
+    end            5.89  5.70  6.13   (Getting By)
   Recommended ending:
     colony_holds   100.00%
   Final band:
-    Getting By          49.50%
-    Steady              50.50%
+    Getting By          55.00%
+    Steady              45.00%
   Final globals (mean):
     life_support   7.00
-    supplies       5.66
+    supplies       5.56
     progress       6.00
     risk           5.00
   Shades / vote:
-    :vote_held                                    50.50%
+    :vote_held                                    45.00%
     {:shade, "rationing_holding"}                100.00%
-    {:vote, "Extend the mission"}                 50.50%
+    {:vote, "Extend the mission"}                 45.00%
   Values pinned at a bound at the end:
     engineering.life_support=10    100.00%
-    command.supplies=10             50.50%
-    science.supplies=10             50.50%
+    command.supplies=10             45.00%
+    science.supplies=10             45.00%
 
 == Careful teams, unlucky wildcards (200 runs)
   Vitality by beat (mean / min / max):
@@ -159,11 +159,11 @@ Starting Vitality: 3.70
   Recommended ending:
     on_the_brink   100.00%
   Final band:
-    Barely Holding On   27.00%
-    Struggling          73.00%
+    Barely Holding On   24.50%
+    Struggling          75.50%
   Final globals (mean):
     life_support   2.00
-    supplies       1.07
+    supplies       1.08
     progress       5.00
     risk           10.00
   Shades / vote:
@@ -173,8 +173,8 @@ Starting Vitality: 3.70
     engineering.supplies=0         100.00%
     medical.supplies=0             100.00%
     science.supplies=0             100.00%
-    medical.risk=0                  49.50%
-    engineering.life_support=10     47.00%
-    science.progress=10             29.00%
-    science.risk=10                  8.50%
+    medical.risk=0                  51.50%
+    engineering.life_support=10     50.50%
+    science.progress=10             25.00%
+    science.risk=10                  6.50%
 ```

@@ -22,7 +22,7 @@ import { BASE } from "../lib.mjs";
 
 const CG = "COMMON GROUND";
 
-// The new GM console: timeline (left), the selected beat (middle), the room
+// The GM console: timeline (left), the selected beat (middle), the room
 // (right).
 const BEAT = "#beat-detail";
 const ROOM = "#room";
@@ -289,23 +289,53 @@ export const scenes = [
   },
   {
     id: "dryrun",
-    screen: "Common Ground's dry run — slogans being picked",
-    say: "Back to the town. Before anyone plays, you can rehearse the numbers on your own, in the dry run. Pick a slogan for every group,",
+    screen: "Common Ground's dry run — timeline left, beats in the middle, the board on the right",
+    say: "Back to the town. Before anyone plays, you can rehearse the numbers on your own, in the dry run. It's laid out like the game master's console: the beats in the middle, and the board on the right, always in view.",
     act: async (h) => {
       await h.go(h.state.editor + "/simulate");
-      await h.wait(800);
-      for (const slogan of ["Slogan COC 1", "Slogan ASR 2", "Slogan CONA 1", "Slogan CA 2.0", "Slogan PS 3"]) {
-        await h.click(`[phx-click=toggle_option]:has-text("${slogan}")`);
-      }
+      await h.wait(1500);
+      await h.point("#beats");
+      await h.wait(1200);
+      await h.point("#board");
     }
   },
   {
-    id: "dryrun-score",
-    screen: "Dry run — scrolled up to the board, pointer on the Democracy Score",
-    say: "and watch the Democracy Score climb.",
+    id: "dryrun-hover",
+    screen: "Dry run — the pointer rests on a slogan; the board highlights what it would change",
+    say: "Rest the pointer on an option, and the board shows what it would change.",
     act: async (h) => {
-      await h.top();
-      await h.point("text=Democracy Score");
+      await h.point(`[phx-click=toggle_option]:has-text("Slogan COC 1")`);
+    }
+  },
+  {
+    id: "dryrun-pick",
+    screen: "Dry run — a slogan picked for every group; the changes show next to the numbers",
+    say: "Pick a slogan for every group, and watch the Democracy Score climb. Next to each number, you see what your last click changed.",
+    act: async (h) => {
+      for (const slogan of ["Slogan COC 1", "Slogan ASR 2", "Slogan CONA 1", "Slogan CA 2.0", "Slogan PS 3"]) {
+        await h.click(`[phx-click=toggle_option]:has-text("${slogan}")`);
+      }
+      await h.point(`#board-panel :text("Democracy Score")`);
+    }
+  },
+  {
+    id: "dryrun-whatif",
+    screen: "Dry run — the What-if slider for Well-Being is dragged to a guessed average",
+    say: "There's no audience in a rehearsal, so the show of hands is a guess: slide Well-Being to what you'd expect, and everything that depends on it follows.",
+    act: async (h) => {
+      try {
+        const slider = await h.locate("#whatif input[type=range]");
+        await h.moveTo(slider);
+        const box = await slider.boundingBox();
+        const y = box.y + box.height / 2;
+        await h.wait(400);
+        await h.cam.mouse.move(box.x + box.width * 0.2, y, { steps: 10 });
+        await h.cam.mouse.down();
+        await h.cam.mouse.move(box.x + box.width * 0.75, y, { steps: 25 });
+        await h.cam.mouse.up();
+      } catch {
+        console.warn("    (no what-if slider)");
+      }
     }
   },
 
@@ -318,7 +348,7 @@ export const scenes = [
   },
   {
     id: "session",
-    screen: "Sessions page — a new session “Friday Premiere” is created; switch to the new GM console",
+    screen: "Sessions page — a new session “Friday Premiere” is created; the GM console opens",
     say: "A session is one performance. Give it a name, pick the language, and the groups that play tonight.",
     act: async (h) => {
       await h.go(h.state.editor + "/sessions");
@@ -326,8 +356,6 @@ export const scenes = [
       await h.wait(600);
       await h.click("button:has-text('Create session')");
       await h.cam.waitForURL(/\/console$/);
-      await h.click("#switch-console");
-      await h.cam.waitForURL(/\/console\/new/);
       h.state.console = h.cam.url();
     }
   },
@@ -541,6 +569,22 @@ export const scenes = [
       await h.click(`${ROOM} [phx-click=show_page]:has-text("Final - Good Ending")`);
       await h.wait(600);
       await h.go(h.state.display);
+    }
+  },
+  {
+    id: "agent",
+    screen: "The consent page “Connect Claude?”: Common Ground with Write, Mars Colony with Read",
+    say: "One more thing: you don't have to write alone. Connect an AI assistant, like Claude, to Scenex. Scenario by scenario, you decide what it may read, and what it may change.",
+    act: async (h) => {
+      await h.image("oauth-consent.png", { fit: "contain", background: "#fff" });
+    }
+  },
+  {
+    id: "agent-apps",
+    screen: "Connected apps: a token with its access per scenario",
+    say: "Everything you've connected is listed under Connected apps. Change its access, or take it back, any time.",
+    act: async (h) => {
+      await h.image("connections.png", { fit: "contain", background: "#fff" });
     }
   },
   {

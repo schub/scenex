@@ -69,7 +69,7 @@ Then:
    edit the scenarios it creates.
 4. Click **Allow**. You're sent back to the app, and the agent is connected.
 
-<!-- screenshot: the consent page "Connect Claude?" with two scenarios -->
+![Scenex asks: Connect Claude? — Common Ground with Write, Mars Colony with Read](images/oauth-consent.png)
 
 You don't copy any password or key. If you connect the same app again
 later, Scenex says **"Reconnect …?"** and the new choice replaces the old
@@ -91,7 +91,7 @@ up with a key:
    under Connected apps, set each scenario to *No access*, *Read* or
    *Write*.
 
-<!-- screenshot: Connected apps with a new token and its scenario table -->
+![Connected apps: a new token (blurred here), with Write on Common Ground and Read on Mars Colony](images/connections.png)
 
 Treat a token like a password. Anyone who has it can do what you allowed it
 to do.

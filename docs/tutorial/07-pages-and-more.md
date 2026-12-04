@@ -79,6 +79,8 @@ You become the owner of a draft with everything inside — groups, values,
 timeline, pages, media, all languages. Sessions and other people's
 memberships stay behind. The two scenarios never sync afterwards.
 
+![Copy scenario: pick a key for the copy](images/copy-scenario.png)
+
 ## Members
 
 Only a scenario's **owner** sees this tab. Invite people by email and give
