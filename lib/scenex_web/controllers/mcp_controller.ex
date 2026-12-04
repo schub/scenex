@@ -13,7 +13,7 @@ defmodule ScenexWeb.MCPController do
   use ScenexWeb, :controller
 
   alias Scenex.{Connections, OAuth}
-  alias ScenexWeb.MCP.Server
+  alias ScenexWeb.MCP.{Server, Telemetry}
 
   def handle(conn, _params) do
     with {:ok, scope} <- authenticate(conn) do
@@ -39,11 +39,20 @@ defmodule ScenexWeb.MCPController do
     |> send_resp(405, "")
   end
 
+  # Every request reports how it authenticated (ScenexWeb.MCP.Telemetry).
   defp authenticate(conn) do
-    case get_req_header(conn, "authorization") do
-      ["Bearer " <> token] -> verify(String.trim(token))
-      _ -> :error
-    end
+    {kind, result} =
+      case get_req_header(conn, "authorization") do
+        ["Bearer " <> token] ->
+          token = String.trim(token)
+          {if(String.starts_with?(token, "sxa_"), do: :oauth, else: :token), verify(token)}
+
+        _ ->
+          {:none, :error}
+      end
+
+    Telemetry.auth(kind, if(result == :error, do: :rejected, else: :ok))
+    result
   end
 
   # OAuth access tokens (sxa_…) or personal access tokens (sx_…).
