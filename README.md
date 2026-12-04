@@ -27,6 +27,12 @@ The platform itself is generic: any particular game is just content inside it.
 One authored scenario can run as many separate live sessions at once, in
 different cities, without them touching each other.
 
+AI agents can help with the writing. Scenex is an **MCP server**, so Claude,
+ChatGPT, Cursor and other MCP-capable assistants can read, draft, simulate
+and translate scenarios. They see only the scenarios the author allows,
+scenario by scenario, under *Connected apps*. See
+[Working with an AI agent](docs/tutorial/14-working-with-an-ai-agent.md).
+
 ## How it's built
 
 Three layers, which is the one architectural idea everything else serves:

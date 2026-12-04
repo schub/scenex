@@ -14,6 +14,18 @@ defmodule Scenex.PromEx.ScenexPlugin do
     * `scenex_play_replay_duration_milliseconds` and
       `scenex_play_replay_events` — session process (re)starts.
 
+  **MCP** (ADR 0027) — from the events `ScenexWeb.MCP.Telemetry` and
+  `Scenex.OAuth` emit. Labels are bounded: never a user, connection or
+  scenario id (those are in the log line of each tool call).
+
+    * `scenex_mcp_tool_calls_total{tool, result}` — `result` is `ok`,
+      `error` (the tool refused; the agent got the message) or `exception`.
+    * `scenex_mcp_tool_call_duration_milliseconds{tool}`.
+    * `scenex_mcp_auth_total{kind, result}` — every request to `/mcp`:
+      `kind` `oauth`, `token` or `none`; `result` `ok` or `rejected`.
+    * `scenex_oauth_events_total{event}` — `registered`, `rate_limited`,
+      `approved`, `token_issued`, `refreshed`.
+
   **Live shows** — polled every 5 seconds:
 
     * `scenex_play_running_sessions` — session processes in memory.
@@ -26,6 +38,11 @@ defmodule Scenex.PromEx.ScenexPlugin do
       `scenex_platform_sessions{status}`, `scenex_platform_session_events`,
       `scenex_platform_invitations_pending`, `scenex_platform_media_files`,
       `scenex_platform_media_bytes`.
+    * `scenex_platform_connections{kind}` and
+      `scenex_platform_connections_active{kind}` (used in the last 24 hours)
+      — agent connections, `token` or `oauth`.
+    * `scenex_platform_oauth_clients_pending` — registered apps nobody has
+      approved yet (swept after a day; capped, see `Scenex.OAuth`).
 
   Measurement functions never raise: `:telemetry_poller` drops a measurement
   for good once it fails, and a database hiccup must not end the metric.
@@ -38,6 +55,8 @@ defmodule Scenex.PromEx.ScenexPlugin do
 
   alias Scenex.Accounts.User
   alias Scenex.Authoring.{Scenario, ScenarioInvitation}
+  alias Scenex.Connections.Connection
+  alias Scenex.OAuth.Client
   alias Scenex.Media.MediaFile
   alias Scenex.Play
   alias Scenex.Play.{Session, SessionEvent}
@@ -45,9 +64,42 @@ defmodule Scenex.PromEx.ScenexPlugin do
 
   @duration_buckets [5, 10, 25, 50, 100, 250, 500, 1_000, 2_500, 5_000]
   @size_buckets [10, 50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000]
+  # simulate with many runs takes seconds.
+  @tool_buckets [5, 10, 25, 50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000, 30_000]
 
   @impl true
-  def event_metrics(_opts) do
+  def event_metrics(_opts), do: [play_metrics(), mcp_metrics()]
+
+  @doc false
+  def mcp_metrics do
+    Event.build(:scenex_mcp_event_metrics, [
+      counter([:scenex, :mcp, :tool_calls, :total],
+        event_name: [:scenex, :mcp, :tool_call],
+        description: "MCP tool calls by tool and result (ok, error, exception).",
+        tags: [:tool, :result]
+      ),
+      distribution([:scenex, :mcp, :tool_call, :duration, :milliseconds],
+        event_name: [:scenex, :mcp, :tool_call],
+        measurement: :duration,
+        unit: {:native, :millisecond},
+        description: "Time to run an MCP tool.",
+        tags: [:tool],
+        reporter_options: [buckets: @tool_buckets]
+      ),
+      counter([:scenex, :mcp, :auth, :total],
+        event_name: [:scenex, :mcp, :auth],
+        description: "Requests to /mcp by credential kind and whether it was accepted.",
+        tags: [:kind, :result]
+      ),
+      counter([:scenex, :oauth, :events, :total],
+        event_name: [:scenex, :oauth, :event],
+        description: "OAuth registrations, rate limits, approvals and issued tokens.",
+        tags: [:event]
+      )
+    ])
+  end
+
+  defp play_metrics do
     Event.build(:scenex_play_event_metrics, [
       counter([:scenex, :play, :events, :total],
         event_name: [:scenex, :play, :event],
@@ -148,6 +200,23 @@ defmodule Scenex.PromEx.ScenexPlugin do
             event_name: [:scenex, :platform, :media],
             measurement: :bytes,
             description: "Total size of uploaded media, in bytes."
+          ),
+          last_value([:scenex, :platform, :connections],
+            event_name: [:scenex, :platform, :connections],
+            measurement: :count,
+            description: "Agent connections (MCP) by kind.",
+            tags: [:kind]
+          ),
+          last_value([:scenex, :platform, :connections, :active],
+            event_name: [:scenex, :platform, :connections],
+            measurement: :active,
+            description: "Agent connections used in the last 24 hours, by kind.",
+            tags: [:kind]
+          ),
+          last_value([:scenex, :platform, :oauth_clients, :pending],
+            event_name: [:scenex, :platform, :oauth_clients],
+            measurement: :pending,
+            description: "Registered OAuth apps nobody has approved yet."
           )
         ]
       )
@@ -210,6 +279,24 @@ defmodule Scenex.PromEx.ScenexPlugin do
         )
 
       emit([:media], %{files: files, bytes: bytes}, %{})
+
+      day_ago = DateTime.add(DateTime.utc_now(:second), -24 * 60 * 60)
+
+      connections =
+        from(c in Connection,
+          group_by: c.kind,
+          select: {c.kind, {count(c.id), filter(count(c.id), c.last_used_at > ^day_ago)}}
+        )
+        |> Repo.all()
+        |> Map.new()
+
+      for kind <- Ecto.Enum.values(Connection, :kind) do
+        {count, active} = Map.get(connections, kind, {0, 0})
+        emit([:connections], %{count: count, active: active}, %{kind: kind})
+      end
+
+      pending = Repo.aggregate(from(c in Client, where: is_nil(c.approved_at)), :count)
+      emit([:oauth_clients], %{pending: pending}, %{})
     end)
   end
 

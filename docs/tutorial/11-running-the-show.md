@@ -147,6 +147,8 @@ beat, listing the default for each group that hasn't decided. Nothing is
 entered until you click **Apply defaults** — or you enter a different
 decision yourself, or let the group finish.
 
+![🪐 Mars Colony: time's up — one team has decided, the others' defaults are proposed](images/console-defaults.png)
+
 ## Choosing the right version
 
 Later in the evening comes *Irresistible Proposal* — in two versions, which

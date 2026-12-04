@@ -1,6 +1,6 @@
 # 13. Show-day checklist
 
-[← What the room sees](12-what-the-room-sees.md) · [Contents](index.md) · [Appendix: Common Ground at a glance →](common-ground.md)
+[← What the room sees](12-what-the-room-sees.md) · [Contents](index.md) · [Next: Working with an AI agent →](14-working-with-an-ai-agent.md)
 
 ## The week before
 
@@ -39,4 +39,4 @@
 
 ---
 
-[← What the room sees](12-what-the-room-sees.md) · [Contents](index.md) · [Appendix: Common Ground at a glance →](common-ground.md)
+[← What the room sees](12-what-the-room-sees.md) · [Contents](index.md) · [Next: Working with an AI agent →](14-working-with-an-ai-agent.md)

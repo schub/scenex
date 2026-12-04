@@ -29,6 +29,37 @@ defmodule ScenexWeb.Router do
     end
   end
 
+  # Machine endpoints (ADR 0027): bearer tokens or client credentials, no
+  # session, no CSRF, open CORS.
+  pipeline :machine do
+    plug ScenexWeb.Plugs.CORS
+  end
+
+  # MCP endpoint for agents — see ScenexWeb.MCPController.
+  scope "/mcp", ScenexWeb do
+    pipe_through :machine
+
+    post "/", MCPController, :handle
+    get "/", MCPController, :method_not_allowed
+    delete "/", MCPController, :method_not_allowed
+    options "/", OAuthController, :preflight
+  end
+
+  # OAuth discovery, registration and tokens — see ScenexWeb.OAuthController.
+  scope "/", ScenexWeb do
+    pipe_through :machine
+
+    get "/.well-known/oauth-protected-resource", OAuthController, :protected_resource
+    get "/.well-known/oauth-protected-resource/mcp", OAuthController, :protected_resource
+    get "/.well-known/oauth-authorization-server", OAuthController, :authorization_server
+    options "/.well-known/*path", OAuthController, :preflight
+
+    post "/oauth/register", OAuthController, :register
+    post "/oauth/token", OAuthController, :token
+    options "/oauth/register", OAuthController, :preflight
+    options "/oauth/token", OAuthController, :preflight
+  end
+
   # Other scopes may use custom stacks.
   # scope "/api", ScenexWeb do
   #   pipe_through :api
@@ -60,6 +91,7 @@ defmodule ScenexWeb.Router do
       on_mount: [{ScenexWeb.UserAuth, :require_authenticated}] do
       live "/users/settings", UserLive.Settings, :edit
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
+      live "/users/settings/connections", UserLive.Connections, :index
 
       live "/scenarios", ScenarioLive.Index, :index
       live "/scenarios/:id", ScenarioLive.Show, :show
@@ -72,6 +104,9 @@ defmodule ScenexWeb.Router do
     # Legacy URL from when the redesigned console lived at /console/new.
     get "/sessions/:id/console/new", SessionConsoleRedirectController, :to_console
     get "/sessions/:id/qr_codes.pdf", SessionQrPdfController, :download
+    # OAuth consent (ADR 0027) — see ScenexWeb.OAuthAuthorizeController.
+    get "/oauth/authorize", OAuthAuthorizeController, :new
+    post "/oauth/authorize", OAuthAuthorizeController, :create
     post "/users/update-password", UserSessionController, :update_password
   end
 

@@ -160,6 +160,13 @@ server {
 The app trusts these via `Plug.RewriteOn` in `endpoint.ex`, and `check_origin`
 matches `PHX_HOST`.
 
+MCP clients such as Claude reach `/mcp`, `/oauth/*` and
+`/.well-known/oauth-*` on this same host (ADR 0027; Claude Desktop's custom
+connectors call from Anthropic's servers, so these must be publicly
+reachable). The catch-all `location /` covers them — if a
+`location /.well-known/` block is ever added (e.g. for ACME), limit it to
+`/.well-known/acme-challenge/`.
+
 If media uploads near `MEDIA_MAX_UPLOAD_MB` are expected, raise
 `client_max_body_size` here too — nginx's 1 MB default will reject them before
 Phoenix ever sees them.
@@ -223,7 +230,11 @@ GRAFANA_DATASOURCE_ID=<uid> mix scenex.dashboards    # writes tmp/grafana_dashbo
 ```
 
 *Scenex - Platform* is the overview: live shows, commands, platform usage,
-health. The PromEx dashboards go deeper into Phoenix, LiveView, Ecto and the
+health. *Scenex - MCP* covers agents using the MCP server: tool calls, errors
+and latency per tool, active connections, rejected requests and OAuth
+activity, including registrations the limits refused. The details of a failed
+tool call (tool, connection, scenario, the message the agent got) are in the
+app log, one line per call (`MCP <tool> <result> in <ms>`). The PromEx dashboards go deeper into Phoenix, LiveView, Ecto and the
 BEAM.
 
 **Alert: platform down.** A Grafana alert rule on the Prometheus datasource,

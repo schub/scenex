@@ -52,5 +52,5 @@ Status: **Accepted** · **Accepted, rationale open** (decision is in force, the
 | [0024](0024-shared-scenario-vs-copies.md) | A scenario can be shared or copied; the platform supports both | 2026-11-16 | Accepted |
 | [0025](0025-license.md) | Code under Apache-2.0, content and docs under CC BY 4.0 | 2026-11-15 | Accepted |
 | [0026](0026-metrics-prometheus-grafana.md) | Platform metrics: Prometheus format via PromEx, viewed in Grafana | 2026-11-09 | Accepted |
-| [0027](0027-mcp-server.md) | An MCP server lets agents author scenarios and observe live shows | — | Proposed |
+| [0027](0027-mcp-server.md) | An MCP server lets agents author scenarios and observe live shows | 2026-12-02 | Accepted |
 | [0028](0028-megagame-for-theatre.md) | The megagame, adapted for theatre: three kinds of beats on a GM-driven timeline | 2026-07-03 | Accepted |

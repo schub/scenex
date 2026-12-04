@@ -30,6 +30,7 @@ Scenex.Authoring    Layer 2. The definition graph + authorization.
 Scenex.Engine       Layer 1. PURE: Sim, Formula, Condition, Index, Scale.
 Scenex.Play         Layer 3. Sessions, event log, capability tokens, runtime.
 Scenex.Media        Per-scenario media library backing content embeds.
+Scenex.Connections  Agent connections (MCP): tokens and per-scenario grants.
 Scenex.I18n         Localized content fields (distinct from Gettext chrome).
 ```
 
@@ -187,6 +188,14 @@ group id is never taken from the client.
 the scenario owner keeping an override as the recovery path for live events.
 Scenario roles are unrelated to *playing*.
 
+*Agent connections* (ADR [0027](adr/0027-mcp-server.md), `Scenex.Connections`)
+— an agent acts as a user, narrowed per scenario to read or write; no grant
+means no access. Its requests carry a scope with `connection` set; ask
+`Connections.access/2`, which is always the stricter of role and grant. A
+connection comes from a personal access token or from approving an OAuth
+client (`Scenex.OAuth` — Scenex is its own authorization server, so Claude
+Desktop connects with a login and a consent page).
+
 ## 8. Internationalization
 
 This is a data-model decision, not a feature. Two distinct mechanisms:
@@ -254,6 +263,18 @@ session's access QR codes as one printable PDF.
 
 **Demo scenario** (`Scenex.DemoScenario`) — builds the CIVITAS mini-megagame
 (alpha v0.2) for an owner; idempotent per user, one transaction.
+
+**MCP server** (ADR [0027](adr/0027-mcp-server.md)) — agents reach Scenex
+through `POST /mcp` (`ScenexWeb.MCPController`, protocol in
+`ScenexWeb.MCP.Server`), authenticated by a `Scenex.Connections` token. Tools
+live in `ScenexWeb.MCP.Tools.*`, one module per area, and see only what the
+connection was granted. The scenario document they read is
+`Scenex.Authoring.Document`, its write side (upsert and delete by key, all or
+nothing) `Scenex.Authoring.ByKey`; the guide they are pointed to is
+`priv/mcp/authoring_guide.md`, the menu prompts `ScenexWeb.MCP.Prompts`. `simulate` and the Dry Run page share
+one calculation, `Scenex.Authoring.DryRun`. Every tool call is logged on one
+line and counted (`ScenexWeb.MCP.Telemetry`); the *Scenex - MCP* dashboard
+shows it.
 
 ## 11. Related documents
 
