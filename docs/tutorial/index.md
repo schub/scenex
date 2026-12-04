@@ -35,6 +35,8 @@ show that the very same building blocks tell a very different story.
   you need them.
 - **"I'm running the show tonight."** → Part 1, then Part 3. Do one rehearsal
   session first.
+- **"I want an AI assistant to help me write."** → Part 1, then
+  [Working with an AI agent](14-working-with-an-ai-agent.md).
 
 ## Contents
 
@@ -64,6 +66,11 @@ show that the very same building blocks tell a very different story.
 12. [What the room sees](12-what-the-room-sees.md) — group boards and the
     projected display
 13. [Show-day checklist](13-show-day.md)
+
+**Part 4 — Working with an AI agent**
+
+14. [Working with an AI agent](14-working-with-an-ai-agent.md) — let Claude,
+    ChatGPT or another assistant draft, balance and translate your scenarios
 
 **Appendix**
 

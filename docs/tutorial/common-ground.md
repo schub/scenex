@@ -1,6 +1,6 @@
 # Appendix: Common Ground at a glance
 
-[← Show-day checklist](13-show-day.md) · [Contents](index.md) · [Complete content →](common-ground-content.md)
+[← Working with an AI agent](14-working-with-an-ai-agent.md) · [Contents](index.md) · [Complete content →](common-ground-content.md)
 
 *COMMON GROUND – The Art of Compromise* is a participatory theatre
 simulation about democratic decision-making under pressure. It's the running
