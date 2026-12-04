@@ -123,7 +123,7 @@ beats =
         end
 
       "### #{el.position}. #{t.(el.title)} (`#{el.key}`)\n\n*#{kind[el.kind]}#{deadline}*\n\n#{rows}\n"
-    end) <> "\n⏱ after an option = the default applied when the deadline runs out.\n\n"
+    end) <> "\n⏱ after an option = the default the console proposes when the deadline runs out.\n\n"
 
 endings =
   "## Endings\n\n| Ending | Condition | Priority |\n|---|---|---|\n" <>

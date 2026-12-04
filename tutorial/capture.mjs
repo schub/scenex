@@ -58,8 +58,7 @@ async function boardPage(url) {
   return board;
 }
 
-// Creating a session lands in the classic console; the tutorial uses the new
-// one (the classic console is on its way out).
+// Creating a session lands in the GM console.
 async function newSession(editorUrl, label, { locale } = {}) {
   await page.goto(editorUrl + "/sessions");
   await live(page);
@@ -68,13 +67,11 @@ async function newSession(editorUrl, label, { locale } = {}) {
   await page.click("button:has-text('Create session')");
   await page.waitForURL(/\/console$/);
   await live(page);
-  await toNewConsole();
 }
 
-async function toNewConsole() {
-  await page.click("#switch-console");
-  await page.waitForURL(/\/console\/new/);
-  await live(page);
+// Hides a secret (an access token) on a screenshot.
+async function blur(selector, target = page) {
+  await target.addStyleTag({ content: `${selector}{filter:blur(6px)}` });
 }
 
 // The new console's three areas.
@@ -149,6 +146,50 @@ await page.goto(BASE + "/users/log-in");
 await live(page);
 await shot("login");
 await login(page);
+
+// ── Part 4: connecting an AI agent ─────────────────────────────────────────
+// First, while the login is fresh: both need a recent login.
+console.log("Connected apps");
+await page.goto(BASE + "/users/settings/connections");
+await live(page);
+await page.fill("#token-form input[name='connection[name]']", "Claude Code on my laptop");
+await page.click("#token-form button:has-text('Create token')");
+await page.waitForSelector("#new-token-shown");
+await settle(page);
+const tokenCard = page.locator("#connections article").first();
+await tokenCard.locator("tr", { hasText: /common ground/i }).locator("button:has-text('Write')").click();
+await settle(page);
+await tokenCard.locator("tr", { hasText: /mars/i }).locator("button:has-text('Read')").click();
+await settle(page);
+await blur("#token-value, #new-token-shown pre");
+await shot("connections", page, { full: true });
+
+// The consent page an app like Claude Desktop opens: register a client the
+// way it would, then follow its authorization link.
+console.log("Consent page");
+const client = await (
+  await fetch(BASE + "/oauth/register", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ client_name: "Claude", redirect_uris: ["http://localhost:4100/callback"] })
+  })
+).json();
+await page.goto(
+  BASE +
+    "/oauth/authorize?" +
+    new URLSearchParams({
+      client_id: client.client_id,
+      redirect_uri: "http://localhost:4100/callback",
+      response_type: "code",
+      code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+      code_challenge_method: "S256",
+      state: "tutorial"
+    })
+);
+await page.locator("tr", { hasText: /common ground/i }).locator("input[aria-label=Write]").check();
+await page.locator("tr", { hasText: /mars/i }).locator("input[aria-label=Read]").check();
+await shot("oauth-consent", page, { full: true });
+
 await page.goto(BASE + "/scenarios");
 await live(page);
 await shot("scenarios");
@@ -193,6 +234,14 @@ await shot("media", page, { full: true });
 await tab(page, "members");
 await shot("members");
 
+// Copy scenario: the dialog (cancelled — the copy is made for Mars below).
+await page.click("#copy-scenario");
+await page.waitForSelector("#copy-scenario-dialog");
+await settle(page);
+await shot("copy-scenario");
+await page.click("#copy-scenario-dialog button:has-text('Cancel')");
+await settle(page);
+
 // Translation: a first German name and title, saved for the German session.
 console.log("Translation");
 await page.click("[phx-click=set_locale][phx-value-locale=de]");
@@ -216,12 +265,24 @@ console.log("Dry run");
 await page.goto(cgEditor + "/simulate");
 await live(page);
 await shot("dryrun-start");
-for (const slogan of ["Slogan COC 1", "Slogan ASR 2", "Slogan CONA 1", "Slogan CA 2.0", "Slogan PS 3"]) {
+for (const slogan of ["Slogan COC 1", "Slogan ASR 2", "Slogan CONA 1", "Slogan CA 2.0"]) {
   await page.click(`[phx-click=toggle_option]:has-text("${slogan}")`);
   await settle(page, 200);
 }
-await page.evaluate(() => window.scrollTo(0, 0));
+// Before the last click: hovering an option previews what it would change.
+await page.hover(`[phx-click=toggle_option]:has-text("Slogan PS 3")`);
+await settle(page, 500);
+await shot("dryrun-hover");
+await page.click(`[phx-click=toggle_option]:has-text("Slogan PS 3")`);
+await settle(page, 200);
+await page.mouse.move(5, 5);
+await settle(page, 300);
 await shot("dryrun-after");
+// No audience in a dry run: assume a Well-Being average.
+const whatif = page.locator("#whatif");
+await whatif.locator("input[type=range]").first().fill("3");
+await settle(page, 500);
+await shot("dryrun-whatif", page.locator("#board-panel"));
 
 // ── 🪐 Mars Colony, where it shows something Common Ground doesn't ───────────
 console.log("Mars Colony (editor)");
@@ -249,9 +310,6 @@ await shot("session-new");
 await page.click("button:has-text('Create session')");
 await page.waitForURL(/\/console$/);
 await live(page);
-await page.screenshot({ path: `${OUT}/console-classic-switch.png`, clip: { x: 0, y: 0, width: 1440, height: 200 } });
-taken.push("console-classic-switch");
-await toNewConsole();
 await shot("console-draft");
 
 const links = await codes([...CG_GROUPS, "projected display"], { shotName: "console-access" });
@@ -417,6 +475,33 @@ await settle(page);
 await page.locator("#timeline").locator("text=Choose the ending").click();
 await settle(page);
 await shot("console-endings-mars");
+
+// ⏱ Time's up: defaults are proposed, the GM applies them. On a copy of
+// Mars Colony whose first deadline is a few seconds — instead of five minutes.
+console.log("Mars Colony (defaults, on a copy)");
+await page.goto(marsEditor);
+await live(page);
+await page.click("#copy-scenario");
+await page.waitForSelector("#copy-scenario-dialog");
+await page.click("#copy-scenario-dialog button[type=submit]");
+await page.waitForSelector("#copy-open");
+await page.click("#copy-open");
+await page.waitForURL((u) => /\/scenarios\/[0-9a-f-]+$/.test(u.pathname) && u.href !== marsEditor);
+await live(page);
+const marsCopy = page.url();
+await tab(page, "timeline");
+await pick(page, "open_event", "what_to_bring");
+await page.fill("input[name='timeline_element[deadline_seconds]']", "4");
+await page.click("button:has-text('Save element')");
+await settle(page);
+await newSession(marsCopy, "Mars Colony — Rehearsal");
+await page.click("button:has-text('Start session')");
+await settle(page);
+const crates = await trigger(1);
+await choose(crates, ["3D printer"]);
+await page.waitForSelector("[id^=pending-defaults-]", { timeout: 15000 });
+await settle(page);
+await shot("console-defaults", crates);
 
 await browser.close();
 console.log(`\n${taken.length} screenshots in ${OUT}`);

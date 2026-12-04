@@ -27,7 +27,10 @@ next to each number, e.g. *(+2)*. Wildcards have their *success* / *failure*
 buttons; for a Vote, click the winning ballot option.
 
 Before you click, hover an option: the board highlights the numbers it would
-change, and by how much.
+change, and by how much. Here the first four slogans are picked, and the
+pointer rests on the last one:
+
+![Hovering an option previews its effect on the board](images/dryrun-hover.png)
 
 Here, every group has picked its slogan in *Choose your slogan!*. Every
 slogan is worth points, so every global value rises — and the Democracy Score
@@ -43,7 +46,11 @@ menu lets you read the whole show in any translation.
 There's no audience in a dry run, so a value collected by hand count (like
 Well-Being) has nothing to show. Under **What-if** on the board, slide it to
 the average you expect; the score and the endings take it into account. ✕
-clears it again.
+clears it again. (In Common Ground, Well-Being isn't part of the Democracy
+Score, so the score stays put. In a scenario whose formula uses it, the
+score moves.)
+
+![What-if: Well-Being assumed at an average of 3](images/dryrun-whatif.png)
 
 ## What to look for
 
