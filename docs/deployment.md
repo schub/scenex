@@ -230,7 +230,11 @@ GRAFANA_DATASOURCE_ID=<uid> mix scenex.dashboards    # writes tmp/grafana_dashbo
 ```
 
 *Scenex - Platform* is the overview: live shows, commands, platform usage,
-health. The PromEx dashboards go deeper into Phoenix, LiveView, Ecto and the
+health. *Scenex - MCP* covers agents using the MCP server: tool calls, errors
+and latency per tool, active connections, rejected requests and OAuth
+activity, including registrations the limits refused. The details of a failed
+tool call (tool, connection, scenario, the message the agent got) are in the
+app log, one line per call (`MCP <tool> <result> in <ms>`). The PromEx dashboards go deeper into Phoenix, LiveView, Ecto and the
 BEAM.
 
 **Alert: platform down.** A Grafana alert rule on the Prometheus datasource,

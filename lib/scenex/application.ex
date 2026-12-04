@@ -8,6 +8,7 @@ defmodule Scenex.Application do
   @impl true
   def start(_type, _args) do
     configure_mailer_tls()
+    ScenexWeb.MCP.Telemetry.attach_logger()
 
     children = [
       # First, so no telemetry event (e.g. Ecto's init) is missed.

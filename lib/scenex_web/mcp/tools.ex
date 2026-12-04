@@ -24,14 +24,22 @@ defmodule ScenexWeb.MCP.Tools do
 
   def definitions, do: Enum.flat_map(@modules, & &1.definitions())
 
-  @doc "Call a tool; the MCP `tools/call` result, or `:unknown`."
+  @doc """
+  Call a tool; the MCP `tools/call` result, or `:unknown`. Every call of a
+  known tool is reported (`ScenexWeb.MCP.Telemetry`).
+  """
   def call(name, arguments, scope) do
-    Enum.reduce_while(@modules, :unknown, fn module, :unknown ->
-      case module.call(name, arguments, scope) do
-        :unknown -> {:cont, :unknown}
-        result -> {:halt, result(result)}
-      end
-    end)
+    result =
+      ScenexWeb.MCP.Telemetry.tool_call(name, arguments, scope, fn ->
+        Enum.reduce_while(@modules, :unknown, fn module, :unknown ->
+          case module.call(name, arguments, scope) do
+            :unknown -> {:cont, :unknown}
+            result -> {:halt, result}
+          end
+        end)
+      end)
+
+    if result == :unknown, do: :unknown, else: result(result)
   end
 
   defp result({:ok, data}), do: content(Jason.encode!(data), false)

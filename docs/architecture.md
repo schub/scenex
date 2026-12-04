@@ -272,7 +272,9 @@ connection was granted. The scenario document they read is
 `Scenex.Authoring.Document`, its write side (upsert and delete by key, all or
 nothing) `Scenex.Authoring.ByKey`; the guide they are pointed to is
 `priv/mcp/authoring_guide.md`, the menu prompts `ScenexWeb.MCP.Prompts`. `simulate` and the Dry Run page share
-one calculation, `Scenex.Authoring.DryRun`.
+one calculation, `Scenex.Authoring.DryRun`. Every tool call is logged on one
+line and counted (`ScenexWeb.MCP.Telemetry`); the *Scenex - MCP* dashboard
+shows it.
 
 ## 11. Related documents
 

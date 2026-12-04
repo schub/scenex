@@ -8,7 +8,9 @@ defmodule Scenex.PromEx do
   Metrics are served by `ScenexWeb.MetricsPlug` on a listener of their own
   (`config :scenex, :metrics_server`), never on the public endpoint.
 
-  Dashboards: PromEx's bundled ones plus `priv/grafana_dashboards/scenex.json.eex`.
+  Dashboards: PromEx's bundled ones plus `priv/grafana_dashboards/scenex.json.eex`
+  (*Scenex - Platform*) and `priv/grafana_dashboards/mcp.json.eex` (*Scenex - MCP*:
+  agents using the MCP server, ADR 0027).
   When `GRAFANA_URL` and `GRAFANA_TOKEN` are set, they are uploaded to Grafana
   on start (see `config/runtime.exs`); otherwise export them with
   `mix prom_ex.dashboard.export`.
@@ -45,7 +47,8 @@ defmodule Scenex.PromEx do
       {:prom_ex, "phoenix.json"},
       {:prom_ex, "ecto.json"},
       {:prom_ex, "phoenix_live_view.json"},
-      {:scenex, "/grafana_dashboards/scenex.json", title: "Scenex - Platform"}
+      {:scenex, "/grafana_dashboards/scenex.json", title: "Scenex - Platform"},
+      {:scenex, "/grafana_dashboards/mcp.json", title: "Scenex - MCP"}
     ]
   end
 end

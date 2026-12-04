@@ -25,6 +25,9 @@ defmodule Scenex.OAuth do
   sweeps clients nobody approved within a day and expired codes and tokens
   (`sweep/1`), one sender may register 20 clients an hour, and at most 500
   clients may await approval at once.
+
+  Telemetry: `[:scenex, :oauth, :event]` with `%{count: 1}` and `%{event:
+  :registered | :rate_limited | :approved | :token_issued | :refreshed}`.
   """
 
   import Ecto.Query, warn: false
@@ -68,6 +71,7 @@ defmodule Scenex.OAuth do
 
     cond do
       rate_limited?(source) ->
+        emit(:rate_limited)
         {:error, :rate_limited}
 
       auth_method not in ~w(none client_secret_post client_secret_basic) ->
@@ -93,6 +97,7 @@ defmodule Scenex.OAuth do
         |> Repo.insert()
         |> case do
           {:ok, client} ->
+            emit(:registered)
             {:ok, client, secret}
 
           {:error, changeset} ->
@@ -203,6 +208,7 @@ defmodule Scenex.OAuth do
         {:error, reason} -> Repo.rollback(reason)
       end
     end)
+    |> tap(&(match?({:ok, _}, &1) && emit(:approved)))
   end
 
   # Every scenario the user can see gets the chosen level; anything not
@@ -243,6 +249,7 @@ defmodule Scenex.OAuth do
            Repo.update_all(from(c in Code, where: c.id == ^code.id and is_nil(c.used_at)),
              set: [used_at: now]
            ) do
+      emit(:token_issued)
       {:ok, issue_tokens(code.connection)}
     else
       _ -> {:error, "invalid_grant"}
@@ -268,6 +275,7 @@ defmodule Scenex.OAuth do
           Repo.delete!(token)
           issue_tokens(token.connection)
         end)
+        |> tap(&(match?({:ok, _}, &1) && emit(:refreshed)))
     end
   end
 
@@ -334,6 +342,10 @@ defmodule Scenex.OAuth do
     do: prefix <> Base.url_encode64(:crypto.strong_rand_bytes(32), padding: false)
 
   defp hash(value), do: :crypto.hash(:sha256, value)
+
+  # See the moduledoc; counted by Scenex.PromEx.ScenexPlugin.
+  defp emit(event),
+    do: :telemetry.execute([:scenex, :oauth, :event], %{count: 1}, %{event: event})
 
   defp in_seconds(seconds), do: DateTime.add(DateTime.utc_now(:second), seconds)
 
