@@ -24,6 +24,16 @@ defmodule ScenexWeb.HomeLive do
           </.link>
         </div>
 
+        <p id="home-tutorial" class="text-sm">
+          New to Scenex?
+          <%= if @video? do %>
+            <.link navigate={~p"/tutorial"} class="link">Watch the tutorial video</.link>
+            or <a href={ScenexWeb.Tutorial.docs_url()} class="link">read the tutorial</a>.
+          <% else %>
+            <a href={ScenexWeb.Tutorial.docs_url()} class="link">Read the tutorial</a>.
+          <% end %>
+        </p>
+
         <p class="text-xs opacity-50">v{Application.spec(:scenex, :vsn)}</p>
       </div>
     </Layouts.app>
@@ -32,6 +42,6 @@ defmodule ScenexWeb.HomeLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket}
+    {:ok, assign(socket, :video?, ScenexWeb.Tutorial.available?("scenex-tutorial.mp4"))}
   end
 end

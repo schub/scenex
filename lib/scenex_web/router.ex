@@ -22,10 +22,13 @@ defmodule ScenexWeb.Router do
 
     # Public media: the unguessable id is the access token (like play QRs).
     get "/media/:id/:filename", MediaController, :show
+    # The tutorial video and captions (not in git; see ScenexWeb.Tutorial).
+    get "/tutorial/:file", TutorialController, :show
 
     live_session :home,
       on_mount: [{ScenexWeb.UserAuth, :mount_current_scope}] do
       live "/", HomeLive, :index
+      live "/tutorial", TutorialLive, :index
     end
   end
 

@@ -50,3 +50,6 @@ config :phoenix,
 config :scenex, Scenex.Media,
   dir: Path.join(System.tmp_dir!(), "scenex_media_test"),
   max_upload_mb: 250
+
+# The tutorial video folder; tests that need files set their own.
+config :scenex, ScenexWeb.Tutorial, dir: Path.join(System.tmp_dir!(), "scenex_tutorial_test")

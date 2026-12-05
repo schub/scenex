@@ -2,7 +2,7 @@
 // screencast frames, each held until the next one (by their real paint
 // times), every narration clip at its scene's start, and the captions as a
 // switchable subtitle track. Writes video/build/scenex-tutorial.mp4 (1280×720)
-// plus the same captions as .srt.
+// plus the same captions as .srt and .vtt (for the /tutorial page).
 //
 //     node video/assemble.mjs
 //     TUTORIAL_BURN_CAPTIONS=1 node video/assemble.mjs   captions burned into
@@ -37,6 +37,8 @@ const srt = scenes
   })
   .join("\n");
 await writeFile(BUILD + "scenex-tutorial.srt", srt);
+// The same captions as WebVTT, for the player on Scenex's /tutorial page.
+await writeFile(BUILD + "scenex-tutorial.vtt", "WEBVTT\n\n" + srt.replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g, "$1.$2"));
 
 // ── The picture ─────────────────────────────────────────────────────────────
 // Frame times are relative to the first scene (0 s). Hold every frame until
@@ -107,4 +109,4 @@ execFileSync(
 
 const minutes = Math.floor(total / 60);
 const seconds = Math.round(total % 60);
-console.log(`Wrote ${BUILD}scenex-tutorial.mp4 (${minutes}:${String(seconds).padStart(2, "0")}) and .srt`);
+console.log(`Wrote ${BUILD}scenex-tutorial.mp4 (${minutes}:${String(seconds).padStart(2, "0")}) and .srt/.vtt`);
