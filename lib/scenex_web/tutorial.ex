@@ -12,7 +12,7 @@ defmodule ScenexWeb.Tutorial do
   (`config :scenex, ScenexWeb.Tutorial, dir: …`).
   """
 
-  @docs_url "https://github.com/schub/scenex/blob/main/docs/tutorial/index.md"
+  @docs "https://github.com/schub/scenex/blob/main/docs/tutorial/"
 
   # The only files served, with their content types.
   @files %{
@@ -20,8 +20,13 @@ defmodule ScenexWeb.Tutorial do
     "scenex-tutorial.vtt" => "text/vtt"
   }
 
-  @doc "The tutorial documentation (the released version, on GitHub)."
-  def docs_url, do: @docs_url
+  @doc """
+  A page of the tutorial documentation (the released version, on GitHub):
+  the contents by default, `:agents` for working with an AI agent.
+  """
+  def docs_url(page \\ :index)
+  def docs_url(:index), do: @docs <> "index.md"
+  def docs_url(:agents), do: @docs <> "14-working-with-an-ai-agent.md"
 
   @doc "The content type of a servable tutorial file, or `nil`."
   def content_type(filename), do: Map.get(@files, filename)

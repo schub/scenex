@@ -18,9 +18,20 @@ defmodule ScenexWeb.TutorialLiveTest do
       refute has_element?(lv, "#tutorial-video")
       assert has_element?(lv, ~s(#tutorial-docs[href="#{ScenexWeb.Tutorial.docs_url()}"]))
 
+      assert has_element?(
+               lv,
+               ~s(#tutorial-agents[href="#{ScenexWeb.Tutorial.docs_url(:agents)}"])
+             )
+
       {:ok, home, _html} = live(conn, ~p"/")
       assert has_element?(home, ~s(#home-tutorial a[href="#{ScenexWeb.Tutorial.docs_url()}"]))
-      refute has_element?(home, ~s(#home-tutorial a[href="/tutorial"]))
+
+      assert has_element?(
+               home,
+               ~s(#home-agents a[href="#{ScenexWeb.Tutorial.docs_url(:agents)}"])
+             )
+
+      refute has_element?(home, ~s(a[href="/tutorial"]))
 
       assert conn |> get("/tutorial/scenex-tutorial.mp4") |> response(404)
     end
