@@ -54,6 +54,7 @@ not deploy anything; see [`releasing.md`](releasing.md).
   update.sh      copied from server/update.sh by deploy.sh
   .env           secrets and configuration — NOT in git, never overwritten
   media/         uploaded media, bind-mounted to /data/media (owned 65534)
+    tutorial/    the tutorial video, uploaded by deploy.sh (§7)
 ```
 
 `compose.yml` and `update.sh` are overwritten on every deploy, so edit them in
@@ -191,6 +192,25 @@ docker exec -it scenex /app/bin/scenex remote   # attach an IEx shell
 Restarting is safe for live sessions in the sense that no history is lost —
 each session rebuilds its board by replaying its event log on restart — but
 connected screens will drop and reconnect, so don't do it mid-show.
+
+### The tutorial video
+
+The narrated tutorial video is not in git. `tutorial/run.sh --video` writes
+it to `tutorial/video/build/` (`scenex-tutorial.mp4`, plus captions as `.srt`
+and `.vtt`). `deploy.sh` uploads the `.mp4` and `.vtt` from there to
+`media/tutorial/` on the VM whenever they differ from the VM's copy (by
+checksum), inside the same root step as the deploy; with no video built
+locally it skips this. A build from before the `.vtt` existed can get one
+without re-recording:
+
+```bash
+node -e 'const fs=require("fs"),d="tutorial/video/build/scenex-tutorial";fs.writeFileSync(d+".vtt","WEBVTT\n\n"+fs.readFileSync(d+".srt","utf8").replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g,"$1.$2"))'
+```
+
+`/tutorial` plays it, and the landing page links to it,
+as soon as `scenex-tutorial.mp4` is there; until then both link only the
+tutorial docs on GitHub (`ScenexWeb.Tutorial`). Browsers may keep the old
+file for up to an hour after a new upload.
 
 Back up two things: the `scenex_prod` database, and
 `/opt/containers/scenex/media`. Media files are not in the database and are
