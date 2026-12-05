@@ -54,7 +54,7 @@ not deploy anything; see [`releasing.md`](releasing.md).
   update.sh      copied from server/update.sh by deploy.sh
   .env           secrets and configuration — NOT in git, never overwritten
   media/         uploaded media, bind-mounted to /data/media (owned 65534)
-    tutorial/    the tutorial video, copied by hand (§7)
+    tutorial/    the tutorial video, uploaded by deploy.sh (§7)
 ```
 
 `compose.yml` and `update.sh` are overwritten on every deploy, so edit them in
@@ -196,15 +196,18 @@ connected screens will drop and reconnect, so don't do it mid-show.
 ### The tutorial video
 
 The narrated tutorial video is not in git. `tutorial/run.sh --video` writes
-it to `tutorial/video/build/`; copy the video and its captions to the VM:
+it to `tutorial/video/build/` (`scenex-tutorial.mp4`, plus captions as `.srt`
+and `.vtt`). `deploy.sh` uploads the `.mp4` and `.vtt` from there to
+`media/tutorial/` on the VM whenever they differ from the VM's copy (by
+checksum), inside the same root step as the deploy; with no video built
+locally it skips this. A build from before the `.vtt` existed can get one
+without re-recording:
 
 ```bash
-ssh <app-vm> 'sudo install -d -o 65534 -g 65534 /opt/containers/scenex/media/tutorial'
-scp tutorial/video/build/scenex-tutorial.{mp4,vtt} <app-vm>:/tmp/
-ssh <app-vm> 'sudo install -o 65534 -g 65534 -m 644 /tmp/scenex-tutorial.{mp4,vtt} /opt/containers/scenex/media/tutorial/'
+node -e 'const fs=require("fs"),d="tutorial/video/build/scenex-tutorial";fs.writeFileSync(d+".vtt","WEBVTT\n\n"+fs.readFileSync(d+".srt","utf8").replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g,"$1.$2"))'
 ```
 
-No restart is needed. `/tutorial` plays it, and the landing page links to it,
+`/tutorial` plays it, and the landing page links to it,
 as soon as `scenex-tutorial.mp4` is there; until then both link only the
 tutorial docs on GitHub (`ScenexWeb.Tutorial`). Browsers may keep the old
 file for up to an hour after a new upload.

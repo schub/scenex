@@ -2,7 +2,7 @@ defmodule ScenexWeb.Tutorial do
   @moduledoc """
   Where the tutorial lives for visitors: the docs on GitHub, and the
   narrated video (`tutorial/run.sh --video`), which is not in git. The video
-  and its captions are copied by hand into `<MEDIA_DIR>/tutorial/` on the
+  and its captions are uploaded by `deploy.sh` into `<MEDIA_DIR>/tutorial/` on the
   server (see `docs/deployment.md`) and served by
   `ScenexWeb.TutorialController`; until they are there, `/tutorial` shows only
   the docs link.
